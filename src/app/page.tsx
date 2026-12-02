@@ -133,84 +133,71 @@ export default function Home() {
     return false;
   };
 
-  // Intelligent category matcher: handles custom storefront assignments & smart built-in detection
+  // Intelligent category matcher: handles strict custom storefront assignments & smart built-in detection
   const matchCategory = (p: Product, sectionKey: string): boolean => {
-    // 1. Strict handling for standard apparel sections:
-    if (sectionKey === 'shirts') {
-      if (isTShirt(p) || isPolo(p)) return false;
-      const customCat = sectionsConfig[sectionKey]?.category;
-      if (customCat && customCat !== '' && customCat !== 'all') {
-        const target = customCat.toLowerCase().trim();
-        const pCat = (p.category || '').toLowerCase().trim();
-        const pSlug = (p.categorySlug || '').toLowerCase().trim();
-        const pId = (p.categoryId || '').toString().trim();
-        const pSub = (p.subCategory || '').toLowerCase().trim();
-        if (pCat === target || pSlug === target || pId === target || pSub === target) return true;
-      }
-      return isShirt(p);
+    const normalizeToken = (val?: string) =>
+      (val || '')
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\u0980-\u09FF]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+    const customCat = (sectionsConfig[sectionKey]?.category || '').trim();
+
+    // 1. If Storefront Admin explicitly selected "All Catalog Products"
+    if (customCat === 'all') {
+      return true;
     }
 
-    if (sectionKey === 'tshirts') {
-      if (isShirt(p) || isPolo(p)) return false;
-      const customCat = sectionsConfig[sectionKey]?.category;
-      if (customCat && customCat !== '' && customCat !== 'all') {
-        const target = customCat.toLowerCase().trim();
-        const pCat = (p.category || '').toLowerCase().trim();
-        const pSlug = (p.categorySlug || '').toLowerCase().trim();
-        const pId = (p.categoryId || '').toString().trim();
-        const pSub = (p.subCategory || '').toLowerCase().trim();
-        if (pCat === target || pSlug === target || pId === target || pSub === target) return true;
-      }
-      return isTShirt(p);
-    }
+    // 2. If Storefront Admin explicitly selected a specific category or subcategory:
+    //    Match ONLY products belonging to that category/subcategory (NEVER fall through to keyword matching).
+    if (customCat !== '') {
+      const targetRaw = customCat.toLowerCase().trim();
+      const targetNorm = normalizeToken(customCat);
 
-    if (sectionKey === 'polos') {
-      if (isShirt(p) || isTShirt(p)) return false;
-      return isPolo(p);
-    }
-
-    // 2. Custom category assignment from Storefront Admin for other sections:
-    const customCat = sectionsConfig[sectionKey]?.category;
-    if (customCat && customCat !== '') {
-      if (customCat === 'all') return true;
-      const target = customCat.toLowerCase().trim();
-      const pCat = (p.category || '').toLowerCase().trim();
-      const pSlug = (p.categorySlug || '').toLowerCase().trim();
-      const pId = (p.categoryId || '').toString().trim();
-      const pSub = (p.subCategory || '').toLowerCase().trim();
-      const pParent = (p.parentCategory || '').toLowerCase().trim();
-
-      // Enforce strict separation if target is shirt or t-shirt
-      if (['shirt', 'shirts'].includes(target)) {
+      // Keep strict separation for shirts / t-shirts / polos
+      if (targetNorm === 'shirt' || targetNorm === 'shirts') {
         if (isTShirt(p) || isPolo(p)) return false;
-        return isShirt(p);
       }
-      if (['t-shirt', 't-shirts', 'tshirt', 'tshirts', 'tee'].includes(target)) {
+      if (['t-shirt', 't-shirts', 'tshirt', 'tshirts', 'tee', 'tees'].includes(targetNorm)) {
         if (isShirt(p) || isPolo(p)) return false;
-        return isTShirt(p);
+      }
+      if (targetNorm === 'polo' || targetNorm === 'polos') {
+        if (isShirt(p) || isTShirt(p)) return false;
       }
 
-      if (
-        pCat === target || 
-        pSlug === target || 
-        pId === target || 
-        pSub === target || 
-        pParent === target
-      ) {
-        return true;
+      const productTokens = [
+        p.category,
+        p.categorySlug,
+        p.categoryId,
+        p.subCategory,
+        p.subCategorySlug,
+        p.parentCategory,
+        p.parentCategorySlug,
+        p.parentCategoryId,
+      ].filter(Boolean) as string[];
+
+      const exactMatch = productTokens.some((tok) => {
+        const tRaw = tok.toString().toLowerCase().trim();
+        const tNorm = normalizeToken(tRaw);
+        return tRaw === targetRaw || (tNorm !== '' && tNorm === targetNorm);
+      });
+      if (exactMatch) return true;
+
+      // Singular/plural match (e.g. "shirts" vs "shirt", "trousers" vs "trouser")
+      const targetSing = targetNorm.replace(/s$/, '');
+      if (targetSing.length >= 3) {
+        const singularMatch = productTokens.some((tok) => {
+          const tNorm = normalizeToken(tok.toString());
+          return tNorm.replace(/s$/, '') === targetSing;
+        });
+        if (singularMatch) return true;
       }
 
-      // Partial match for non-shirt categories (e.g. trousers, denim, etc.)
-      if (
-        !target.includes('shirt') &&
-        ((pCat && (pCat.includes(target) || target.includes(pCat))) ||
-         (pSlug && (pSlug.includes(target) || target.includes(pSlug))))
-      ) {
-        return true;
-      }
+      return false;
     }
 
-    // 3. Built-in smart matching for standard section keys:
+    // 3. Auto (Smart Category Match) when no custom category is selected in Storefront Admin:
     const nameLower = (p.name || '').toLowerCase();
     const catLower = (p.category || '').toLowerCase().trim();
     const slugLower = (p.categorySlug || '').toLowerCase().trim();

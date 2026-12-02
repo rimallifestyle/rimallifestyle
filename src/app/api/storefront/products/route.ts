@@ -52,10 +52,13 @@ export async function GET() {
         }
 
         p.category = effectiveSub ? effectiveSub.name : (directCat ? directCat.name : p.category);
-        p.categorySlug = effectiveSub?.slug || directCat?.slug || (typeof p.category === 'string' ? p.category.toLowerCase().replace(/\s+/g, '-') : undefined);
+        p.categorySlug = effectiveSub?.slug || directCat?.slug || (typeof p.category === 'string' ? p.category.toLowerCase().trim().replace(/[^a-z0-9\u0980-\u09FF]+/g, '-').replace(/^-+|-+$/g, '') : undefined);
         p.categoryId = effectiveSub?._id?.toString() || directCat?._id?.toString() || p.category?.toString();
         p.subCategory = effectiveSub ? effectiveSub.name : (p.subCategory ? p.subCategory : undefined);
+        p.subCategorySlug = effectiveSub?.slug || undefined;
         p.parentCategory = effectiveParent ? effectiveParent.name : (p.parentCategory ? p.parentCategory : undefined);
+        p.parentCategorySlug = effectiveParent?.slug || undefined;
+        p.parentCategoryId = effectiveParent?._id?.toString() || (typeof p.parentCategory === 'string' ? p.parentCategory : undefined);
       });
     } catch (err) {
       console.log("Could not map categories in storefront:", err);

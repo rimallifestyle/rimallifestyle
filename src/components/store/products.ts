@@ -29,7 +29,10 @@ export type Product = {
   categorySlug?: string;
   categoryId?: string;
   parentCategory?: string;
+  parentCategorySlug?: string;
+  parentCategoryId?: string;
   subCategory?: string;
+  subCategorySlug?: string;
   colors?: number;
   image?: string;
   rating?: number;

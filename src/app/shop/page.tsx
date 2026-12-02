@@ -139,8 +139,11 @@ function ShopContent() {
     if (selectedCategories.length > 0) {
       filtered = filtered.filter((p) => {
         const pCat = p.category?.toLowerCase() || "";
+        const pSlug = p.categorySlug?.toLowerCase() || "";
         const pParent = p.parentCategory?.toLowerCase() || "";
+        const pParentSlug = p.parentCategorySlug?.toLowerCase() || "";
         const pSub = p.subCategory?.toLowerCase() || "";
+        const pSubSlug = p.subCategorySlug?.toLowerCase() || "";
 
         return selectedCategories.some((selected) => {
           const s = selected.toLowerCase().trim();
@@ -157,10 +160,27 @@ function ShopContent() {
           const normS = s.replace(/s$/, '');
           const normSub = pSub.replace(/s$/, '');
           const normCat = pCat.replace(/s$/, '');
+          const normSlug = pSlug.replace(/s$/, '');
+          const normSubSlug = pSubSlug.replace(/s$/, '');
           const normParent = pParent.replace(/s$/, '');
+          const normParentSlug = pParentSlug.replace(/s$/, '');
 
-          // Direct match with product's subCategory, parentCategory, or category
-          if (pSub === s || pParent === s || pCat === s || normSub === normS || normCat === normS) return true;
+          // Direct match with product's subCategory, parentCategory, category, or slugs
+          if (
+            pSub === s ||
+            pSubSlug === s ||
+            pParent === s ||
+            pParentSlug === s ||
+            pCat === s ||
+            pSlug === s ||
+            normSub === normS ||
+            normSubSlug === normS ||
+            normCat === normS ||
+            normSlug === normS ||
+            normParentSlug === normS
+          ) {
+            return true;
+          }
 
           // Check if selected is a parent category and product belongs to it
           const matchedParent = categoryTree.find(
