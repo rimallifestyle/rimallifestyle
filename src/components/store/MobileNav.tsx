@@ -26,9 +26,10 @@ export function MobileNav() {
     else if (path === "/account")  setActiveIndex(4);
   }, [pathname]);
 
-  // Hide on product pages or when cart is open
-  const isProductPage = pathname.startsWith("/product/");
-  if (isProductPage || isCartOpen) return null;
+  // Hide on admin routes, product pages, or when cart is open
+  const isAdminPage = pathname?.startsWith("/admin");
+  const isProductPage = pathname?.startsWith("/product/");
+  if (isAdminPage || isProductPage || isCartOpen) return null;
 
   const handleItemClick = (index: number, id: string) => {
     setActiveIndex(index);

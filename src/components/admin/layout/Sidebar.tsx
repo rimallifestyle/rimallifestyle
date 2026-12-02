@@ -223,6 +223,7 @@ export function Sidebar({ onClose, onSwitchStorefront }: { onClose?: () => void,
               {...item} 
               badge={item.label === 'Orders' && unseenCount > 0 ? unseenCount.toString() : (item.label === 'Orders' ? undefined : item.badge)}
               pathname={pathname} 
+              onNavigate={onClose}
             />
           ))}
         </div>
@@ -236,6 +237,7 @@ export function Sidebar({ onClose, onSwitchStorefront }: { onClose?: () => void,
               {...item} 
               pathname={pathname} 
               onClick={item.label === 'Storefront' ? onSwitchStorefront : undefined}
+              onNavigate={onClose}
             />
           ))}
         </div>
@@ -265,25 +267,28 @@ export function Sidebar({ onClose, onSwitchStorefront }: { onClose?: () => void,
   )
 }
 
-function NavItem({ icon: Icon, label, href, badge, hasChildren, subItems, pathname, onClick }: any) {
+function NavItem({ icon: Icon, label, href, badge, hasChildren, subItems, pathname, onClick, onNavigate }: any) {
   const isActive = href === '/admin' ? pathname === '/admin' : (pathname === href || pathname?.startsWith(href + '/'))
   const [isOpen, setIsOpen] = useState(isActive)
 
-  const toggleOpen = (e: any) => {
+  const handleLinkClick = (e: any) => {
     if (onClick) {
       e.preventDefault();
       onClick();
+      onNavigate?.();
       return;
     }
     if (subItems) {
       e.preventDefault()
       setIsOpen(!isOpen)
+      return;
     }
+    onNavigate?.();
   }
 
   return (
     <div className="flex flex-col">
-      <Link href={href} className="block w-full" onClick={onClick || subItems ? toggleOpen : undefined}>
+      <Link href={href} className="block w-full" onClick={handleLinkClick}>
         <div
           className={cn(
             "flex items-center justify-between px-4 py-2.5 rounded-xl cursor-pointer transition-all duration-300 group relative overflow-hidden",
@@ -322,7 +327,7 @@ function NavItem({ icon: Icon, label, href, badge, hasChildren, subItems, pathna
           {subItems.map((sub: any, idx: number) => {
             const isSubActive = pathname === sub.href
             return (
-              <Link key={idx} href={sub.href}>
+              <Link key={idx} href={sub.href} onClick={() => onNavigate?.()}>
                 <div className={cn(
                   "relative text-sm px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center",
                   isSubActive 

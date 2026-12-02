@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { usePathname } from "next/navigation";
 import { useUserSync } from "@/context/UserSync";
 import { AuthModal } from "@/components/store/AuthModal";
 import { CartSidebar } from "@/components/store/CartSidebar";
@@ -9,6 +10,7 @@ import { MobileNav } from "@/components/store/MobileNav";
 import { FloatingWhatsApp } from "@/components/store/FloatingWhatsApp";
 
 export function GlobalModals() {
+  const pathname = usePathname();
   const {
     isLoggedIn,
     setIsLoggedIn,
@@ -16,6 +18,11 @@ export function GlobalModals() {
     showAuthModal,
     setShowAuthModal,
   } = useUserSync();
+
+  // Do not render storefront modals, bottom navbar, or WhatsApp widget on admin routes
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
 
   const handleAuthComplete = (authData: { name: string; email: string }) => {
     setIsLoggedIn(true);

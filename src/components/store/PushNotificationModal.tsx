@@ -78,7 +78,7 @@ export function PushNotificationModal() {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 max-w-sm w-[calc(100vw-2.5rem)] animate-in fade-in slide-in-from-bottom-6 duration-300">
+    <div className="fixed bottom-24 md:bottom-6 right-5 z-[70] max-w-sm w-[calc(100vw-2.5rem)] animate-in fade-in slide-in-from-bottom-6 duration-300">
       <div className="relative rounded-3xl p-5 bg-[#120404]/95 border border-[#550000]/50 shadow-[0_20px_50px_rgba(0,0,0,0.8)] backdrop-blur-2xl text-white">
         
         {/* Close Button */}

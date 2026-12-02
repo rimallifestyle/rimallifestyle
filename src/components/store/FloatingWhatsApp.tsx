@@ -11,12 +11,18 @@ export function FloatingWhatsApp() {
     return null;
   }
 
+  const isProductPage = pathname?.startsWith("/product/");
   const phoneNumber = "8801577229347";
   const message = encodeURIComponent("Hello Rimal Lifestyle, I have an inquiry.");
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${message}`;
 
   return (
-    <aside aria-label="Customer Support" className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-40">
+    <aside
+      aria-label="Customer Support"
+      className={`fixed right-4 md:right-6 z-50 ${
+        isProductPage ? "bottom-5 md:bottom-6" : "bottom-24 md:bottom-6"
+      }`}
+    >
       <a
         href={whatsappUrl}
         target="_blank"

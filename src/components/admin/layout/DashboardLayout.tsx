@@ -6,6 +6,7 @@ import { Header } from './Header'
 import { StorefrontSidebar } from './StorefrontSidebar'
 import { StorefrontHeader } from './StorefrontHeader'
 import { NotificationDrawer } from './NotificationDrawer'
+import { AdminMobileNav } from './AdminMobileNav'
 import { usePathname, useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useEffect } from 'react'
@@ -120,13 +121,21 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3, ease: 'easeOut' }}
-              className="h-full min-h-full px-4 md:px-6 lg:px-8"
+              className="h-full min-h-full px-4 md:px-6 lg:px-8 pb-24 lg:pb-6"
             >
               {children}
             </motion.div>
           </AnimatePresence>
         </main>
       </div>
+
+      {/* Dedicated Admin Mobile Bottom Navbar */}
+      {!isStorefront && (
+        <AdminMobileNav
+          onMenuClick={() => setIsSidebarOpen(true)}
+          onSwitchStorefront={handleSwitchStorefront}
+        />
+      )}
 
       {/* Full screen loading overlay for storefront/admin transition */}
       <AnimatePresence>
