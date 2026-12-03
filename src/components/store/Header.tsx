@@ -29,21 +29,28 @@ const getTrimmedLogoUrl = (url?: string) => {
 };
 
 interface NavItemType {
+  id?: string;
   label: string;
   href: string;
   badge?: string;
+  children?: NavItemType[];
 }
 
 const formatNavLinks = (links: any[]): NavItemType[] => {
   return links.map(link => {
     let href = link.value || '/';
     if (link.type === 'category') {
-      href = href.startsWith('/shop') ? href : `/shop?category=${encodeURIComponent(href)}`;
+      href = href.startsWith('/shop') || href.startsWith('/') ? href : `/shop?category=${encodeURIComponent(href)}`;
     }
+    const children = Array.isArray(link.children) && link.children.length > 0
+      ? formatNavLinks(link.children)
+      : undefined;
     return {
+      id: link.id,
       label: link.label || 'Link',
       href,
-      badge: link.badge || undefined
+      badge: link.badge || undefined,
+      children,
     };
   });
 };
@@ -89,7 +96,7 @@ export function Header() {
       .catch(console.error);
 
     // Fetch dynamic navigation links from Admin Settings
-    fetch(`${API_ROOT}storefront/settings?key=navigation_links`)
+    fetch(`${API_ROOT}storefront/settings?key=navigation_links&t=` + Date.now())
       .then(res => res.ok ? res.json() : null)
       .then(json => {
         if (json && Array.isArray(json.links) && json.links.length > 0) {
@@ -129,20 +136,52 @@ export function Header() {
   }, []);
 
   // Helper to find subcategories for a given menu item
-  const getSubcategoriesForItem = (item: NavItemType) => {
-    const labelLower = item.label.toLowerCase().trim();
+  const getSubcategoriesForItem = (item: NavItemType): { items: { id?: string; label: string; href: string; badge?: string }[] } | null => {
+    // 1. Explicit nested sub-items configured in Menu Builder always take priority
+    if (Array.isArray(item.children) && item.children.length > 0) {
+      return {
+        items: item.children.map((child, idx) => ({
+          id: child.id || `child-${idx}`,
+          label: child.label,
+          href: child.href,
+          badge: child.badge,
+        }))
+      };
+    }
+
+    // 2. Auto-detect subcategories ONLY if the menu item targets a root category (and NOT a subCategory link!)
+    let catParam = '';
+    let subParam = '';
+    const qIdx = item.href.indexOf('?');
+    if (qIdx !== -1) {
+      const params = new URLSearchParams(item.href.slice(qIdx + 1));
+      catParam = (params.get('category') || '').toLowerCase().trim();
+      subParam = (params.get('subCategory') || params.get('sub') || '').toLowerCase().trim();
+    }
+
+    // If URL explicitly targets a subcategory (e.g. ?category=Men&subCategory=SHIRT),
+    // never show the parent's ("Men") children underneath it!
+    if (subParam) {
+      return null;
+    }
+
+    const targetKey = (catParam || item.label || '').toLowerCase().trim();
+    if (!targetKey || targetKey === 'all' || targetKey === 'new') return null;
+
+    // Only match top-level parent categories in categoryTree
     const matched = categoryTree.find(cat => {
-      if (cat.name.toLowerCase().trim() === labelLower) return true;
-      if (cat.slug.toLowerCase().trim() === labelLower) return true;
-      if (item.href.includes(`category=${encodeURIComponent(cat.slug)}`)) return true;
-      if (item.href.includes(`category=${encodeURIComponent(cat.name)}`)) return true;
-      return false;
+      const nameL = (cat.name || '').toLowerCase().trim();
+      const slugL = (cat.slug || '').toLowerCase().trim();
+      return nameL === targetKey || slugL === targetKey;
     });
 
     if (matched && Array.isArray(matched.subcategories) && matched.subcategories.length > 0) {
       return {
-        parentName: matched.name,
-        subs: matched.subcategories
+        items: matched.subcategories.map((sub: any) => ({
+          id: sub.id,
+          label: sub.name,
+          href: `/shop?category=${encodeURIComponent(sub.slug || sub.name)}`,
+        }))
       };
     }
     return null;
@@ -203,10 +242,11 @@ export function Header() {
                     {navItems.map((item, index) => {
                       const isExternal = item.href.startsWith('http');
                       const subInfo = getSubcategoriesForItem(item);
-                      const isExpanded = !!expandedNavKeys[item.label];
+                      const expandKey = item.id || `${index}-${item.label}`;
+                      const isExpanded = !!expandedNavKeys[expandKey];
                       
                       return (
-                        <li key={index} className="border-b border-border/40 py-1">
+                        <li key={expandKey} className="border-b border-border/40 py-1">
                           <div className="flex items-center justify-between py-2.5">
                             {isExternal ? (
                               <a
@@ -241,7 +281,7 @@ export function Header() {
                             {subInfo ? (
                               <button
                                 type="button"
-                                onClick={(e) => toggleNavExpand(item.label, e)}
+                                onClick={(e) => toggleNavExpand(expandKey, e)}
                                 title={isExpanded ? "Hide subcategories" : "Show subcategories"}
                                 className="p-2 text-gold/80 hover:text-gold hover:bg-white/5 rounded-lg transition-colors ml-2 shrink-0"
                               >
@@ -256,21 +296,26 @@ export function Header() {
                             )}
                           </div>
 
-                          {/* Nested Subcategories */}
+                          {/* Nested Subcategories / Sub-items */}
                           {subInfo && isExpanded && (
                             <div className="pl-4 pr-1 pb-3 pt-1 border-l-2 border-gold/40 ml-2 space-y-1.5 flex flex-col animate-in fade-in slide-in-from-top-1 duration-150">
-                              {subInfo.subs.map((sub: any) => (
+                              {subInfo.items.map((sub, subIdx) => (
                                 <Link
-                                  key={sub.id}
-                                  href={`/shop?category=${encodeURIComponent(subInfo.parentName)}&subCategory=${encodeURIComponent(sub.name)}`}
+                                  key={sub.id || subIdx}
+                                  href={sub.href}
                                   onClick={() => setOpen(false)}
                                   className="group flex items-center justify-between py-1.5 text-base font-medium text-foreground/80 hover:text-gold transition-colors"
                                 >
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex items-center gap-2 min-w-0">
                                     <span className="text-gold/50 text-xs font-mono">↳</span>
-                                    <span>{sub.name}</span>
+                                    <span className="truncate">{sub.label}</span>
+                                    {sub.badge && (
+                                      <span className="px-1.5 py-0.5 text-[8px] font-bold uppercase rounded-full bg-gold/20 text-gold border border-gold/40 shrink-0">
+                                        {sub.badge}
+                                      </span>
+                                    )}
                                   </div>
-                                  <ChevronRight className="h-3.5 w-3.5 opacity-0 -translate-x-1 transition group-hover:opacity-100 group-hover:translate-x-0 text-gold" />
+                                  <ChevronRight className="h-3.5 w-3.5 opacity-0 -translate-x-1 transition group-hover:opacity-100 group-hover:translate-x-0 text-gold shrink-0" />
                                 </Link>
                               ))}
                             </div>
