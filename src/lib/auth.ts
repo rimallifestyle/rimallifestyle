@@ -36,6 +36,10 @@ export const authOptions: NextAuthOptions = {
             throw new Error("Invalid credentials");
           }
 
+          if (user.status === "banned") {
+            throw new Error("Your account has been suspended. Please contact support.");
+          }
+
           // Check if password matches
           const isMatch = await bcrypt.compare(credentials.password, user.password);
 

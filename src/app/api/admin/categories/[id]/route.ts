@@ -1,20 +1,10 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
-import User from "@/models/User";
 import Category from "@/models/Category";
+import { requireAdmin } from "@/lib/security";
 import mongoose from "mongoose";
 
 export const dynamic = 'force-dynamic';
-
-async function checkAdmin() {
-  const session = await getServerSession(authOptions);
-  if (!session || !session.user?.email) return false;
-  await connectToDatabase();
-  const user = await User.findOne({ email: session.user.email });
-  return user?.role?.toLowerCase() === "admin";
-}
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -23,7 +13,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       return NextResponse.json({ message: "Invalid category ID" }, { status: 400 });
     }
 
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
 
     await connectToDatabase();
@@ -56,9 +46,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       _id: idStr,
       id: idStr
     });
-  } catch (error: any) {
-    console.error("Error updating category:", error);
-    return NextResponse.json({ message: "Internal Server Error", error: error.message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ message: "Internal Server Error" }, { status: 500 });
   }
 }
 
@@ -69,7 +58,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       return NextResponse.json({ message: "Invalid category ID" }, { status: 400 });
     }
 
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
 
     await connectToDatabase();
@@ -84,8 +73,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     if (!deleted) return NextResponse.json({ message: "Category not found" }, { status: 404 });
     
     return NextResponse.json({ success: true, message: "Category deleted successfully" });
-  } catch (error: any) {
-    console.error("Error deleting category:", error);
-    return NextResponse.json({ message: "Internal Server Error", error: error.message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ message: "Internal Server Error" }, { status: 500 });
   }
 }

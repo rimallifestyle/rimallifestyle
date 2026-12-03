@@ -1,20 +1,9 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-import connectToDatabase from '@/lib/mongodb';
-import User from '@/models/User';
 import Order from '@/models/Order';
 import { getCourierSettings, saveCourierSettings, CourierSettings } from '@/lib/courier';
+import { requireAdmin } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
-
-async function checkAdmin() {
-  const session = await getServerSession(authOptions);
-  if (!session || !session.user?.email) return false;
-  await connectToDatabase();
-  const user = await User.findOne({ email: session.user.email });
-  return user?.role?.toLowerCase() === 'admin';
-}
 
 function maskSecret(val: string) {
   if (!val) return '';
@@ -24,7 +13,7 @@ function maskSecret(val: string) {
 
 export async function GET() {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
 
     const settings = await getCourierSettings();
@@ -81,7 +70,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
 
     const body = await req.json();

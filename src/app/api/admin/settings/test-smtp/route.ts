@@ -1,23 +1,12 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import connectToDatabase from "@/lib/mongodb";
-import User from "@/models/User";
+import { requireAdmin } from "@/lib/security";
 
 export async function POST(req: Request) {
   let testedHost = "";
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user?.email) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
-
-    await connectToDatabase();
-    
-    // Check if user is an admin
-    const user = await User.findOne({ email: session.user.email });
-    if (user?.role?.toLowerCase() !== "admin") {
+    const { isAdmin, email } = await requireAdmin();
+    if (!isAdmin) {
       return NextResponse.json({ message: "Forbidden: Admins only" }, { status: 403 });
     }
 
@@ -48,7 +37,7 @@ export async function POST(req: Request) {
     await transporter.verify();
 
     // Send a test email to the admin or specified testEmail
-    const targetEmail = testEmail || session.user.email;
+    const targetEmail = testEmail || email || smtpUser;
     if (targetEmail) {
       try {
         await transporter.sendMail({

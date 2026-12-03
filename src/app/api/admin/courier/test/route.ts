@@ -1,23 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-import connectToDatabase from '@/lib/mongodb';
-import User from '@/models/User';
 import { getCourierSettings, testSteadfastConnection, testPathaoConnection } from '@/lib/courier';
+import { requireAdmin } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
-async function checkAdmin() {
-  const session = await getServerSession(authOptions);
-  if (!session || !session.user?.email) return false;
-  await connectToDatabase();
-  const user = await User.findOne({ email: session.user.email });
-  return user?.role?.toLowerCase() === 'admin';
-}
-
 export async function POST(req: Request) {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
 
     const body = await req.json();
@@ -70,8 +59,7 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ success: false, message: 'Invalid courier provider.' }, { status: 400 });
-  } catch (error: any) {
-    console.error('Error testing courier connection:', error);
-    return NextResponse.json({ success: false, message: error.message || 'Internal Server Error' }, { status: 500 });
+  } catch {
+    return NextResponse.json({ success: false, message: 'Internal Server Error' }, { status: 500 });
   }
 }

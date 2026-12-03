@@ -1,44 +1,25 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
-import User from "@/models/User";
 import Product from "@/models/Product";
+import { requireAdmin } from "@/lib/security";
 
 export const dynamic = 'force-dynamic';
 
-// Protect route to admin only
-async function checkAdmin() {
-  const session = await getServerSession(authOptions);
-  if (!session || !session.user?.email) return false;
-  await connectToDatabase();
-  const cleanEmail = session.user.email.trim();
-  const user = await User.findOne({
-    email: { $regex: new RegExp(`^${cleanEmail.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&")}$`, "i") }
-  });
-  return user?.role?.toLowerCase() === "admin";
-}
-
-export async function GET(req: Request) {
+export async function GET() {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
 
-    // In a production app you'd want to populate the category or fetch it, 
-    // but since we store it as a string for now, we'll just fetch products
     const products = await Product.find().sort({ createdAt: -1 });
-    
-    // Convert to regular objects so frontend can easily map
     return NextResponse.json(products);
-  } catch (error: any) {
-    console.error("Error fetching products:", error);
-    return NextResponse.json({ message: "Internal Server Error", error: error.message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ message: "Internal Server Error" }, { status: 500 });
   }
 }
 
 export async function POST(req: Request) {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
 
     const body = await req.json();
@@ -98,8 +79,7 @@ export async function POST(req: Request) {
     await newProduct.save();
 
     return NextResponse.json({ success: true, product: newProduct }, { status: 201 });
-  } catch (error: any) {
-    console.error("Error creating product:", error);
-    return NextResponse.json({ message: "Internal Server Error", error: error.message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ message: "Internal Server Error" }, { status: 500 });
   }
 }

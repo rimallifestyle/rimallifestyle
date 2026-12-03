@@ -16,6 +16,7 @@ import AboutSettings from '@/components/admin/storefront-settings/AboutSettings'
 import ContactSettings from '@/components/admin/storefront-settings/ContactSettings'
 import SiteIdentitySettings from '@/components/admin/storefront-settings/SiteIdentitySettings'
 import FeatureStripSettings from '@/components/admin/storefront-settings/FeatureStripSettings'
+import ShopBannerSettings from '@/components/admin/storefront-settings/ShopBannerSettings'
 
 const DASHBOARD_CARDS = [
   {
@@ -23,6 +24,7 @@ const DASHBOARD_CARDS = [
     items: [
       { id: 'layout', title: 'Home Page Layout', desc: 'Rearrange and manage sections', icon: LayoutGrid, component: LayoutSettings, color: 'from-blue-500/20 to-blue-500/5', border: 'border-blue-500/30' },
       { id: 'hero', title: 'Hero Slider', desc: 'Manage top banners', icon: ImageIcon, component: HeroSettings, color: 'from-purple-500/20 to-purple-500/5', border: 'border-purple-500/30' },
+      { id: 'shop_banner', title: 'Shop Page Banner', desc: 'Customize shop collection banner & text', icon: ImageIcon, component: ShopBannerSettings, color: 'from-amber-500/20 to-amber-500/5', border: 'border-amber-500/30' },
       { id: 'sections', title: 'Product Sections', desc: 'Home page product blocks', icon: Sliders, component: SectionsSettings, color: 'from-pink-500/20 to-pink-500/5', border: 'border-pink-500/30' },
       { id: 'about', title: 'About Us', desc: 'Company story and info', icon: Info, component: AboutSettings, color: 'from-green-500/20 to-green-500/5', border: 'border-green-500/30' },
       { id: 'contact', title: 'Contact Us', desc: 'Location and details', icon: Phone, component: ContactSettings, color: 'from-yellow-500/20 to-yellow-500/5', border: 'border-yellow-500/30' },

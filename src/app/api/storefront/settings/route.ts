@@ -14,6 +14,7 @@ const PUBLIC_SETTING_KEYS = new Set([
   "about_settings",
   "contact_settings",
   "onesignal_settings",
+  "shop_banner_settings",
 ]);
 
 export async function GET(req: Request) {
@@ -114,6 +115,16 @@ export async function GET(req: Request) {
 
       if (key === "onesignal_settings") {
         return NextResponse.json({ enabled: false, appId: "" });
+      }
+
+      if (key === "shop_banner_settings") {
+        return NextResponse.json({
+          bannerUrl: "",
+          title: "Shop Collection",
+          subtitle: "Explore our complete collection of premium clothing, meticulously crafted for modern comfort and timeless style.",
+          overlayOpacity: 60,
+          showText: true,
+        });
       }
 
       return NextResponse.json({});

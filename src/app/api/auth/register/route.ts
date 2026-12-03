@@ -4,9 +4,19 @@ import connectToDatabase from "@/lib/mongodb";
 import User from "@/models/User";
 import OTP from "@/models/OTP";
 import { getWelcomeEmailTemplate } from "@/lib/email-templates/welcomeTemplate";
+import { checkRateLimit, getClientIp, escapeRegex } from "@/lib/security";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`register:${ip}`, 5, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { message: `Too many registration attempts. Please try again in ${rl.retryAfterSec}s.` },
+        { status: 429 }
+      );
+    }
+
     const { name, email, password, otp } = await req.json();
 
     if (!name || !email || !password || !otp) {
@@ -16,7 +26,15 @@ export async function POST(req: Request) {
       );
     }
 
-    if (password.length < 6) {
+    const cleanName = String(name).trim().slice(0, 100);
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanOtp = String(otp).trim();
+
+    if (!cleanName || !cleanEmail.includes("@")) {
+      return NextResponse.json({ message: "Valid name and email are required" }, { status: 400 });
+    }
+
+    if (String(password).length < 6) {
       return NextResponse.json(
         { message: "Password must be at least 6 characters" },
         { status: 400 }
@@ -25,8 +43,11 @@ export async function POST(req: Request) {
 
     await connectToDatabase();
 
-    // Verify OTP
-    const validOTP = await OTP.findOne({ email, otp });
+    // Verify OTP (case-insensitive email)
+    const validOTP = await OTP.findOne({
+      email: { $regex: new RegExp(`^${escapeRegex(cleanEmail)}$`, "i") },
+      otp: cleanOtp,
+    });
     if (!validOTP) {
       return NextResponse.json(
         { message: "Invalid or expired OTP" },
@@ -34,8 +55,12 @@ export async function POST(req: Request) {
       );
     }
 
-    // Check if user already exists (as a safety check, though we checked in send-otp)
-    const userExists = await User.findOne({ email });
+    // Check if user already exists (case-insensitive)
+    const userExists = await User.findOne({
+      email: { $regex: new RegExp(`^${escapeRegex(cleanEmail)}$`, "i") },
+    })
+      .select("_id")
+      .lean();
 
     if (userExists) {
       return NextResponse.json(
@@ -44,26 +69,26 @@ export async function POST(req: Request) {
       );
     }
 
-    // Hash password
     const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
+    const hashedPassword = await bcrypt.hash(String(password), salt);
 
-    // Create user
+    // Strictly enforce lowest-privilege role on registration
     const user = await User.create({
-      name,
-      email,
+      name: cleanName,
+      email: cleanEmail,
       password: hashedPassword,
+      role: "user",
+      status: "active",
     });
 
     // Delete the OTP as it's been used
-    await OTP.deleteMany({ email });
+    await OTP.deleteMany({ email: { $regex: new RegExp(`^${escapeRegex(cleanEmail)}$`, "i") } });
 
     if (user) {
-      // --- Send Welcome Email ---
       try {
         const Setting = (await import("@/models/Setting")).default;
         const nodemailer = (await import("nodemailer")).default;
-        
+
         const smtpSetting = await Setting.findOne({ key: "smtp_settings" });
         const smtp = smtpSetting?.value;
 
@@ -78,38 +103,29 @@ export async function POST(req: Request) {
             },
           });
 
-          const mailOptions = {
+          await transporter.sendMail({
             from: `"${smtp.fromName || "Rimal Store"}" <${smtp.fromEmail || smtp.user}>`,
-            to: email,
+            to: cleanEmail,
             subject: "Welcome to Rimal Store!",
-            html: getWelcomeEmailTemplate(name),
-          };
-
-          await transporter.sendMail(mailOptions);
+            html: getWelcomeEmailTemplate(cleanName),
+          });
         }
-      } catch (emailError) {
-        console.error("Welcome email failed to send:", emailError);
-        // Continue anyway since the account is created
-      }
-      // ----------------------------
+      } catch {}
 
       return NextResponse.json(
         {
           _id: user.id,
           name: user.name,
           email: user.email,
-          token: "jwt-token-could-go-here", // NextAuth will handle the real token
+          role: user.role,
+          message: "Account created successfully",
         },
         { status: 201 }
       );
-    } else {
-      return NextResponse.json(
-        { message: "Invalid user data received" },
-        { status: 400 }
-      );
     }
-  } catch (error: any) {
-    console.error("Registration Error:", error);
+
+    return NextResponse.json({ message: "Invalid user data" }, { status: 400 });
+  } catch {
     return NextResponse.json(
       { message: "Server error during registration" },
       { status: 500 }

@@ -43,6 +43,53 @@ function ShopContent() {
   const [isSortOpen, setIsSortOpen] = useState(false);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(12);
+  const [shopBanner, setShopBanner] = useState<{
+    bannerUrl: string;
+    title: string;
+    subtitle: string;
+    overlayOpacity: number;
+    showText: boolean;
+  }>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = localStorage.getItem("rimal_shop_banner_cache");
+        if (cached) return JSON.parse(cached);
+      } catch {}
+    }
+    return {
+      bannerUrl: "",
+      title: "Shop Collection",
+      subtitle:
+        "Explore our complete collection of premium clothing, meticulously crafted for modern comfort and timeless style.",
+      overlayOpacity: 60,
+      showText: true,
+    };
+  });
+
+  // Fetch shop banner settings from Admin Storefront
+  useEffect(() => {
+    fetch(`/api/storefront/settings?key=shop_banner_settings&t=${Date.now()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data === "object") {
+          const merged = {
+            bannerUrl: data.bannerUrl || "",
+            title: data.title !== undefined ? data.title : "Shop Collection",
+            subtitle:
+              data.subtitle !== undefined
+                ? data.subtitle
+                : "Explore our complete collection of premium clothing, meticulously crafted for modern comfort and timeless style.",
+            overlayOpacity: typeof data.overlayOpacity === "number" ? data.overlayOpacity : 60,
+            showText: data.showText !== false,
+          };
+          setShopBanner(merged);
+          try {
+            localStorage.setItem("rimal_shop_banner_cache", JSON.stringify(merged));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Fetch categories tree with parent & subcategories
   useEffect(() => {
@@ -449,20 +496,27 @@ function ShopContent() {
       <main className="flex-1 w-full px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 py-8 md:py-12">
         {/* Page Banner */}
         <div className="relative w-full h-[250px] md:h-[350px] rounded-3xl overflow-hidden mb-8 md:mb-12 flex items-center justify-center group shadow-[0_15px_50px_rgba(0,0,0,0.5)]">
-          <div 
-            className="absolute inset-0 bg-cover bg-center transition-transform duration-[1500ms] group-hover:scale-110"
-            style={{ backgroundImage: `url(${bannerImg})` }}
+          <img
+            src={shopBanner.bannerUrl?.trim() ? shopBanner.bannerUrl.trim() : ((bannerImg as any).src || bannerImg)}
+            alt={shopBanner.title || "Shop Collection"}
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-[1500ms] group-hover:scale-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/30" />
-          <div className="relative z-10 text-center px-6 max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-700 delay-150">
-            <h1 className="font-display text-4xl md:text-6xl lg:text-7xl text-gold mb-4 md:mb-6 tracking-tight drop-shadow-lg">
-              Shop Collection
-            </h1>
-            <p className="text-cream/90 text-sm md:text-lg leading-relaxed drop-shadow-md max-w-2xl mx-auto font-medium">
-              Explore our complete collection of premium clothing, meticulously crafted for modern
-              comfort and timeless style.
-            </p>
-          </div>
+          <div
+            className="absolute inset-0 transition-opacity"
+            style={{ backgroundColor: `rgba(0, 0, 0, ${Math.max(0, Math.min(90, shopBanner.overlayOpacity ?? 60)) / 100})` }}
+          />
+          {shopBanner.showText !== false && (
+            <div className="relative z-10 text-center px-6 max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-700 delay-150">
+              <h1 className="font-display text-4xl md:text-6xl lg:text-7xl text-gold mb-4 md:mb-6 tracking-tight drop-shadow-lg">
+                {shopBanner.title || "Shop Collection"}
+              </h1>
+              {shopBanner.subtitle && (
+                <p className="text-cream/90 text-sm md:text-lg leading-relaxed drop-shadow-md max-w-2xl mx-auto font-medium">
+                  {shopBanner.subtitle}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
