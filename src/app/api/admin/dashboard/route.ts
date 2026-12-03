@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     const [allOrders, allProducts, allUsers] = await Promise.all([
       Order.find().sort({ createdAt: -1 }).lean(),
       Product.find().sort({ createdAt: -1 }).lean(),
-      User.find().lean()
+      User.find().select("-password").lean()
     ]);
 
     const now = new Date();

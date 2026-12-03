@@ -3,32 +3,30 @@ import connectToDatabase from "@/lib/mongodb";
 import Order from "@/models/Order";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { escapeRegex } from "@/lib/security";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export async function GET() {
   try {
-    await connectToDatabase();
-    
-    // Get the session
     const session = await getServerSession(authOptions);
-    
-    // Fallback to checking the Authorization header or userEmail query param if session is not available
-    const { searchParams } = new URL(req.url);
-    const emailParam = searchParams.get('email');
-    
-    const userEmail = session?.user?.email || emailParam;
-    
-    if (!userEmail) {
+    const sessionEmail = session?.user?.email?.trim();
+
+    if (!sessionEmail) {
       return NextResponse.json({ message: "Unauthorized", success: false }, { status: 401 });
     }
-    
-    // Find orders for this email, sort by descending creation date
-    const orders = await Order.find({ userEmail }).sort({ createdAt: -1 });
-    
+
+    await connectToDatabase();
+
+    // Strictly return only orders belonging to the authenticated session email
+    const orders = await Order.find({
+      userEmail: { $regex: new RegExp(`^${escapeRegex(sessionEmail)}$`, "i") },
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
     return NextResponse.json({ orders, success: true }, { status: 200 });
-  } catch (error) {
-    console.error("Error fetching user orders:", error);
+  } catch {
     return NextResponse.json({ message: "Internal server error", success: false }, { status: 500 });
   }
 }

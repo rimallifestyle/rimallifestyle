@@ -93,7 +93,7 @@ export function Header() {
           setCategoryTree(tree);
         }
       })
-      .catch(console.error);
+      .catch(() => {});
 
     // Fetch dynamic navigation links from Admin Settings
     fetch(`${API_ROOT}storefront/settings?key=navigation_links&t=` + Date.now())
@@ -107,7 +107,7 @@ export function Header() {
           }
         }
       })
-      .catch(console.error);
+      .catch(() => {});
 
     // Live update listener
     const handleNavMessage = (e: MessageEvent) => {
@@ -128,7 +128,7 @@ export function Header() {
           }
         }
       })
-      .catch(console.error);
+      .catch(() => {});
 
     return () => {
       window.removeEventListener('message', handleNavMessage);

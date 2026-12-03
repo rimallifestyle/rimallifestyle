@@ -116,7 +116,7 @@ export function CategoryShowcase() {
           } catch (e) {}
         }
       })
-      .catch(console.error);
+      .catch(() => {});
 
     // 2. Fetch live categories from backend (including subcategories)
     fetch(`${API_ROOT}storefront/categories?t=` + Date.now())
@@ -152,7 +152,7 @@ export function CategoryShowcase() {
           } catch (e) {}
         }
       })
-      .catch(console.error)
+      .catch(() => {})
       .finally(() => {
         setLoading(false);
       });

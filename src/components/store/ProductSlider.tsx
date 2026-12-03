@@ -62,7 +62,7 @@ export function ProductSlider({
             setMaxProducts(data.maxProducts || 8);
           }
         })
-        .catch(console.error);
+        .catch(() => {});
 
       // Listen for live updates from builder
       const handleMessage = (e: MessageEvent) => {

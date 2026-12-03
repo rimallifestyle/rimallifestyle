@@ -1,33 +1,61 @@
-import { NextResponse } from 'next/server';
-import { v2 as cloudinary } from 'cloudinary';
+import { NextResponse } from "next/server";
+import { v2 as cloudinary } from "cloudinary";
+import { requireAdmin } from "@/lib/security";
 
-// Note: Ensure you have CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in your .env.local
-cloudinary.config({ 
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME, 
-  api_key: process.env.CLOUDINARY_API_KEY, 
-  api_secret: process.env.CLOUDINARY_API_SECRET 
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
 });
+
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10MB
 
 export async function POST(req: Request) {
   try {
+    const { isAdmin } = await requireAdmin();
+    if (!isAdmin) {
+      return NextResponse.json({ error: "Forbidden: Admins only" }, { status: 403 });
+    }
+
     const formData = await req.formData();
-    const file = formData.get('file') as File;
-    const folder = (formData.get('folder') as string) || 'rimal_store/appearance';
-    
+    const file = formData.get("file") as File;
+    const rawFolder = (formData.get("folder") as string) || "rimal_store/appearance";
+    const safeFolder = rawFolder.replace(/[^a-zA-Z0-9/_-]/g, "").slice(0, 80) || "rimal_store/appearance";
+
     if (!file) {
-      return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+      return NextResponse.json({ error: "No file provided" }, { status: 400 });
+    }
+
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      return NextResponse.json(
+        { error: "Unsupported file type. Only JPEG, PNG, WebP, GIF, and AVIF images are allowed." },
+        { status: 400 }
+      );
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: "File exceeds the 10MB upload limit." },
+        { status: 400 }
+      );
     }
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Upload to Cloudinary using a stream
     const result: any = await new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
-        { 
-          folder: folder,
-          format: 'webp',
-          quality: 'auto:best' 
+        {
+          folder: safeFolder,
+          format: "webp",
+          quality: "auto:best",
         },
         (error, result) => {
           if (error) reject(error);
@@ -37,13 +65,12 @@ export async function POST(req: Request) {
       uploadStream.end(buffer);
     });
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       url: result.secure_url,
-      public_id: result.public_id 
+      public_id: result.public_id,
     });
-  } catch (error: any) {
-    console.error('Cloudinary upload error:', error);
-    return NextResponse.json({ error: error.message || 'Upload failed' }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Upload failed" }, { status: 500 });
   }
 }

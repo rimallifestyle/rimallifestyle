@@ -47,13 +47,9 @@ export function OneSignalInit() {
                 enable: false,
               },
             });
-          } catch (err) {
-            console.error("OneSignal initialization error:", err);
-          }
+          } catch {}
         });
-      } catch (err) {
-        console.error("Failed to load OneSignal config:", err);
-      }
+      } catch {}
     }
 
     initOneSignal();

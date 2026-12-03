@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
+import { requireAdmin } from "@/lib/security";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -7,13 +8,41 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10MB
+
 export async function POST(req: Request) {
   try {
+    const { isAdmin } = await requireAdmin();
+    if (!isAdmin) {
+      return NextResponse.json({ error: "Forbidden: Admins only" }, { status: 403 });
+    }
+
     const formData = await req.formData();
     const file = formData.get("image") as File;
 
     if (!file) {
       return NextResponse.json({ error: "No image file provided" }, { status: 400 });
+    }
+
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      return NextResponse.json(
+        { error: "Unsupported file type. Only JPEG, PNG, WebP, GIF, and AVIF images are allowed." },
+        { status: 400 }
+      );
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: "File exceeds the 10MB upload limit." },
+        { status: 400 }
+      );
     }
 
     const bytes = await file.arrayBuffer();
@@ -31,8 +60,7 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ url: (result as any).secure_url });
-  } catch (error: any) {
-    console.error("Upload Error:", error);
-    return NextResponse.json({ error: error.message || "Failed to upload" }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Failed to upload image" }, { status: 500 });
   }
 }

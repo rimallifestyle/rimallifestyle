@@ -6,6 +6,7 @@ import { Footer } from "@/components/store/Footer";
 import { ProductSlider } from "@/components/store/ProductSlider";
 import { useProduct } from "@/hooks/useProduct";
 import { useProducts } from "@/hooks/useProducts";
+import { sanitizeHtml } from "@/lib/sanitize";
 import {
   Star,
   Heart,
@@ -288,7 +289,7 @@ export default function ProductPage() {
         <div className="p-5">
           {activeTab === 'description' && hasDescription && (
             <div className="text-sm text-foreground/80 leading-relaxed rich-description-content">
-              <div dangerouslySetInnerHTML={{ __html: product.description! }} />
+              <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(product.description!) }} />
             </div>
           )}
 
@@ -347,7 +348,7 @@ export default function ProductPage() {
             if (activeTab !== tabKey) return null;
             return (
               <div key={tabKey} className="text-sm text-foreground/80 leading-relaxed rich-description-content">
-                <div dangerouslySetInnerHTML={{ __html: ct.content }} />
+                <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(ct.content) }} />
               </div>
             );
           })}
@@ -740,7 +741,7 @@ export default function ProductPage() {
             {product.shortDescription ? (
               <div 
                 className="text-sm text-foreground/85 leading-relaxed mb-6 pr-4 rich-description-content"
-                dangerouslySetInnerHTML={{ __html: product.shortDescription }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(product.shortDescription) }}
               />
             ) : null}
 

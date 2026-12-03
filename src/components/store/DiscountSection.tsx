@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { API_ROOT } from "@/lib/api";
 import { ProductCard, ProductCardSkeleton } from "./ProductCard";
 import { useProducts } from "@/hooks/useProducts";
+import { sanitizeHtml } from "@/lib/sanitize";
 import type { Product } from "./products";
 
 function useCountdown(target: number) {
@@ -59,7 +60,7 @@ export function DiscountSection() {
           }
         }
       })
-      .catch(console.error);
+      .catch(() => {});
 
     // Listen for live updates
     const handleMessage = (e: MessageEvent) => {
@@ -104,7 +105,7 @@ export function DiscountSection() {
               {eyebrow}
             </p>
           )}
-          <h2 className="font-display text-4xl md:text-6xl" dangerouslySetInnerHTML={{ __html: title }} />
+          <h2 className="font-display text-4xl md:text-6xl" dangerouslySetInnerHTML={{ __html: sanitizeHtml(title) }} />
           {description && (
             <p className="max-w-lg text-sm text-muted-foreground md:text-base">
               {description}

@@ -3,22 +3,32 @@ import connectToDatabase from "@/lib/mongodb";
 import User from "@/models/User";
 import OTP from "@/models/OTP";
 import { getSMTPSettings, sendMail, getPasswordResetOTPEmail } from "@/lib/mail";
+import { checkRateLimit, getClientIp, generateSecureOTP, escapeRegex } from "@/lib/security";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
     const { email } = await req.json();
 
-    if (!email || !email.includes("@")) {
+    if (!email || typeof email !== "string" || !email.includes("@")) {
       return NextResponse.json(
         { message: "A valid email address is required" },
         { status: 400 }
       );
     }
 
+    const cleanEmail = email.trim();
+    const rl = checkRateLimit(`forgot-pw:${ip}:${cleanEmail.toLowerCase()}`, 5, 10 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { message: `Too many requests. Please try again in ${rl.retryAfterSec}s.` },
+        { status: 429 }
+      );
+    }
+
     await connectToDatabase();
 
-    const cleanEmail = email.trim();
-    const escapedEmail = cleanEmail.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
+    const escapedEmail = escapeRegex(cleanEmail);
     const user = await User.findOne({
       email: { $regex: new RegExp(`^${escapedEmail}$`, "i") },
     });
@@ -39,8 +49,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateSecureOTP();
 
     // Delete existing reset OTPs for this email
     await OTP.deleteMany({ email: user.email, type: "password_reset" });
@@ -64,10 +73,9 @@ export async function POST(req: Request) {
       success: true,
       message: "Password reset code sent to your email",
     });
-  } catch (error: any) {
-    console.error("Forgot Password Error:", error);
+  } catch {
     return NextResponse.json(
-      { message: error.message || "Failed to process password reset request" },
+      { message: "Failed to process password reset request" },
       { status: 500 }
     );
   }

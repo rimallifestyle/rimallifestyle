@@ -67,13 +67,10 @@ export async function GET() {
         p.parentCategorySlug = effectiveParent?.slug || undefined;
         p.parentCategoryId = effectiveParent?._id?.toString() || (typeof p.parentCategory === 'string' ? p.parentCategory : undefined);
       });
-    } catch (err) {
-      console.log("Could not map categories in storefront:", err);
-    }
+    } catch {}
     
     return NextResponse.json(products);
-  } catch (error: any) {
-    console.error("Error fetching storefront products:", error);
+  } catch {
     return NextResponse.json({ message: "Internal Server Error" }, { status: 500 });
   }
 }

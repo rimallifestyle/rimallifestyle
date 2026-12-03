@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import connectToDatabase from "@/lib/mongodb";
 import OTP from "@/models/OTP";
-import User from "@/models/User";
+import { checkRateLimit, getClientIp, escapeRegex } from "@/lib/security";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
     const { email, otp } = await req.json();
 
     if (!email || !otp) {
@@ -14,14 +15,22 @@ export async function POST(req: Request) {
       );
     }
 
+    const cleanEmail = String(email).trim();
+    const rl = checkRateLimit(`admin-verify-otp:${ip}:${cleanEmail.toLowerCase()}`, 5, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { message: `Too many failed attempts. Please wait ${rl.retryAfterSec}s.` },
+        { status: 429 }
+      );
+    }
+
     await connectToDatabase();
 
-    const cleanEmail = email.trim();
-    const cleanOtp = otp.trim();
+    const cleanOtp = String(otp).trim();
 
     // Find valid OTP
     const validOTP = await OTP.findOne({
-      email: { $regex: new RegExp(`^${cleanEmail.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&")}$`, "i") },
+      email: { $regex: new RegExp(`^${escapeRegex(cleanEmail)}$`, "i") },
       otp: cleanOtp,
       type: "admin_login",
     });
@@ -43,8 +52,7 @@ export async function POST(req: Request) {
       success: true,
       message: "Security code verified successfully",
     });
-  } catch (error: any) {
-    console.error("Admin Verify Login OTP Error:", error);
+  } catch {
     return NextResponse.json(
       { message: "Failed to verify code" },
       { status: 500 }

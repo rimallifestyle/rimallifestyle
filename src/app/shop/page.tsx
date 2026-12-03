@@ -62,7 +62,7 @@ function ShopContent() {
           setExpandedParents(prev => ({ ...initialExpanded, ...prev }));
         }
       })
-      .catch(console.error);
+      .catch(() => {});
   }, []);
 
   // Sync URL search params with active category & subcategory filters

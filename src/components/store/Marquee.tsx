@@ -75,7 +75,7 @@ export function Marquee() {
           }
         }
       })
-      .catch(console.error);
+      .catch(() => {});
 
     // Listen for live preview updates
     const handleMessage = (e: MessageEvent) => {

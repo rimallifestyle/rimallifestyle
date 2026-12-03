@@ -55,15 +55,12 @@ export function PushNotificationModal() {
             } else if (OneSignal?.Slidedown?.promptPush) {
               await OneSignal.Slidedown.promptPush();
             }
-          } catch (e) {
-            console.error("OneSignal requestPermission error:", e);
-          }
+          } catch {}
         });
       } else if ("Notification" in window) {
         await Notification.requestPermission();
       }
-    } catch (e) {
-      console.error("Notification permission error:", e);
+    } catch {
     } finally {
       setIsPrompting(false);
       setIsOpen(false);

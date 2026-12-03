@@ -64,9 +64,7 @@ export async function POST(req: Request) {
             </div>
           `,
         });
-      } catch (mailSendErr) {
-        console.warn("Test email send warning:", mailSendErr);
-      }
+      } catch {}
     }
 
     return NextResponse.json(
@@ -74,7 +72,6 @@ export async function POST(req: Request) {
       { status: 200 }
     );
   } catch (error: any) {
-    console.error("SMTP Test Error:", error);
     
     // Make the error message more readable
     let errorMessage = "Failed to connect to SMTP server.";

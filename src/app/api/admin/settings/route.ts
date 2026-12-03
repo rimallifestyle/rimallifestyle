@@ -1,24 +1,16 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
 import Setting from "@/models/Setting";
-import User from "@/models/User";
+import { requireAdmin } from "@/lib/security";
 
 export async function GET(req: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user?.email) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    const { isAdmin } = await requireAdmin();
+    if (!isAdmin) {
+      return NextResponse.json({ message: "Forbidden: Admins only" }, { status: 403 });
     }
 
     await connectToDatabase();
-    
-    // Optional: Check if user is an admin
-    const user = await User.findOne({ email: session.user.email });
-    if (user?.role?.toLowerCase() !== "admin") {
-      return NextResponse.json({ message: "Forbidden: Admins only" }, { status: 403 });
-    }
 
     // Get the key from query params
     const { searchParams } = new URL(req.url);
@@ -45,18 +37,12 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user?.email) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    const { isAdmin } = await requireAdmin();
+    if (!isAdmin) {
+      return NextResponse.json({ message: "Forbidden: Admins only" }, { status: 403 });
     }
 
     await connectToDatabase();
-    
-    // Check if user is an admin
-    const user = await User.findOne({ email: session.user.email });
-    if (user?.role?.toLowerCase() !== "admin") {
-      return NextResponse.json({ message: "Forbidden: Admins only" }, { status: 403 });
-    }
 
     const body = await req.json();
     const { key, value } = body;

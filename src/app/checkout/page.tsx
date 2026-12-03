@@ -541,8 +541,7 @@ export default function CheckoutPage() {
               }
             }
           }
-        } catch (err) {
-          console.warn("Reverse geocoding network notice:", err);
+        } catch {
           // Fallback to bounding box determination
         }
 
@@ -561,7 +560,7 @@ export default function CheckoutPage() {
       },
       (error) => {
         setIsDetectingGps(false);
-        console.error("GPS Error:", error);
+        void error;
         alert(
           "Unable to retrieve location. Please check browser GPS permissions or type address manually.",
         );
@@ -618,14 +617,12 @@ export default function CheckoutPage() {
         let randomCode = '';
         for (let i = 0; i < 3; i++) { randomCode += chars.charAt(Math.floor(Math.random() * chars.length)); }
         setOrderId(`RL${randomCode}`);
-        console.error("Order API failed:", data);
       }
-    } catch (err) {
+    } catch {
       const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       let randomCode = '';
       for (let i = 0; i < 3; i++) { randomCode += chars.charAt(Math.floor(Math.random() * chars.length)); }
       setOrderId(`RL${randomCode}`);
-      console.error("Order API network error:", err);
     }
 
     setTimeout(() => {

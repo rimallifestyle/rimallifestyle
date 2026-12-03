@@ -1,6 +1,20 @@
 import { NextResponse } from "next/server";
 import connectToDatabase from "@/lib/mongodb";
 import Setting from "@/models/Setting";
+import { requireAdmin } from "@/lib/security";
+
+// Only keys explicitly intended for the public storefront may be read unauthenticated.
+// Sensitive keys (smtp_settings, courier_settings, admin_notification_state, etc.) are blocked.
+const PUBLIC_SETTING_KEYS = new Set([
+  "site_identity",
+  "navigation_links",
+  "homepage_layout",
+  "feature_strip_settings",
+  "footer_settings",
+  "about_settings",
+  "contact_settings",
+  "onesignal_settings",
+]);
 
 export async function GET(req: Request) {
   try {
@@ -9,6 +23,13 @@ export async function GET(req: Request) {
 
     if (!key) {
       return NextResponse.json({ error: "Missing key parameter" }, { status: 400 });
+    }
+
+    if (!PUBLIC_SETTING_KEYS.has(key)) {
+      const { isAdmin } = await requireAdmin();
+      if (!isAdmin) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
     }
 
     await connectToDatabase();
@@ -117,6 +138,11 @@ export async function GET(req: Request) {
 
 export async function PUT(req: Request) {
   try {
+    const { isAdmin } = await requireAdmin();
+    if (!isAdmin) {
+      return NextResponse.json({ error: "Forbidden: Admins only" }, { status: 403 });
+    }
+
     const { searchParams } = new URL(req.url);
     const key = searchParams.get("key");
 
@@ -135,8 +161,7 @@ export async function PUT(req: Request) {
     );
 
     return NextResponse.json({ success: true, value });
-  } catch (error: any) {
-    console.error("PUT Storefront Setting Error:", error);
-    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

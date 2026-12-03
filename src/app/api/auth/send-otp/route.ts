@@ -3,19 +3,31 @@ import nodemailer from "nodemailer";
 import connectToDatabase from "@/lib/mongodb";
 import OTP from "@/models/OTP";
 import User from "@/models/User";
+import { checkRateLimit, getClientIp, generateSecureOTP, escapeRegex } from "@/lib/security";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
     const { email } = await req.json();
 
-    if (!email || !email.includes("@")) {
+    if (!email || typeof email !== "string" || !email.includes("@")) {
       return NextResponse.json({ message: "Invalid email provided" }, { status: 400 });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const rl = checkRateLimit(`send-otp:${ip}:${cleanEmail}`, 5, 10 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { message: `Too many OTP requests. Please wait ${rl.retryAfterSec}s.` },
+        { status: 429 }
+      );
     }
 
     await connectToDatabase();
 
-    // Check if the user already exists
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({
+      email: { $regex: new RegExp(`^${escapeRegex(cleanEmail)}$`, "i") },
+    }).select("_id").lean();
     if (existingUser) {
       return NextResponse.json(
         { message: "User already exists with this email" },
@@ -23,15 +35,11 @@ export async function POST(req: Request) {
       );
     }
 
-    // Generate a 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateSecureOTP();
 
-    // Delete any existing OTPs for this email to avoid confusion
-    await OTP.deleteMany({ email });
-
-    // Save the new OTP
+    await OTP.deleteMany({ email: cleanEmail });
     await OTP.create({
-      email,
+      email: cleanEmail,
       otp,
     });
 
@@ -77,8 +85,7 @@ export async function POST(req: Request) {
     await transporter.sendMail(mailOptions);
 
     return NextResponse.json({ message: "OTP sent successfully" }, { status: 200 });
-  } catch (error: any) {
-    console.error("Send OTP Error:", error);
+  } catch {
     return NextResponse.json(
       { message: "Failed to send OTP. Please check email configuration." },
       { status: 500 }

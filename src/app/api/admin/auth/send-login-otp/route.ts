@@ -4,9 +4,11 @@ import connectToDatabase from "@/lib/mongodb";
 import User from "@/models/User";
 import OTP from "@/models/OTP";
 import { getSMTPSettings, sendMail, getAdminLoginOTPEmail } from "@/lib/mail";
+import { checkRateLimit, getClientIp, generateSecureOTP, escapeRegex } from "@/lib/security";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
     const { email, password } = await req.json();
 
     if (!email || !password) {
@@ -16,10 +18,18 @@ export async function POST(req: Request) {
       );
     }
 
+    const cleanEmail = String(email).trim();
+    const rl = checkRateLimit(`admin-login:${ip}:${cleanEmail.toLowerCase()}`, 10, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { message: `Too many login attempts. Please wait ${rl.retryAfterSec}s.` },
+        { status: 429 }
+      );
+    }
+
     await connectToDatabase();
 
-    const cleanEmail = email.trim();
-    const escapedEmail = cleanEmail.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
+    const escapedEmail = escapeRegex(cleanEmail);
     const user = await User.findOne({
       email: { $regex: new RegExp(`^${escapedEmail}$`, "i") },
     });
@@ -59,8 +69,8 @@ export async function POST(req: Request) {
       });
     }
 
-    // Generate secure 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate cryptographically secure 6-digit OTP
+    const otp = generateSecureOTP();
 
     // Delete existing admin login OTPs for this email
     await OTP.deleteMany({ email: user.email, type: "admin_login" });
@@ -93,10 +103,9 @@ export async function POST(req: Request) {
       maskedEmail,
       message: "Security code sent to your email",
     });
-  } catch (error: any) {
-    console.error("Admin Send Login OTP Error:", error);
+  } catch {
     return NextResponse.json(
-      { message: error.message || "Failed to initiate login verification" },
+      { message: "Failed to initiate login verification" },
       { status: 500 }
     );
   }

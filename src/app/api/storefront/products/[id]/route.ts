@@ -64,13 +64,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       product.category = effectiveSub ? effectiveSub.name : (directCat ? directCat.name : product.category);
       product.subCategory = effectiveSub ? effectiveSub.name : (product.subCategory || undefined);
       product.parentCategory = effectiveParent ? effectiveParent.name : (product.parentCategory || undefined);
-    } catch (err) {
-      console.log("Could not map category in storefront single product:", err);
-    }
+    } catch {}
     
     return NextResponse.json(product);
-  } catch (error: any) {
-    console.error("Error fetching storefront product:", error);
+  } catch {
     return NextResponse.json({ message: "Internal Server Error" }, { status: 500 });
   }
 }

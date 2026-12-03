@@ -51,17 +51,12 @@ export default function AccountDashboard() {
       if (!userProfile?.email && !isLoggedIn) return;
       try {
         setIsLoadingOrders(true);
-        const url = new URL("/api/storefront/orders", window.location.origin);
-        if (userProfile?.email) {
-          url.searchParams.append("email", userProfile.email);
-        }
-        const res = await fetch(url.toString());
+        const res = await fetch("/api/storefront/orders");
         const data = await res.json();
         if (data.success) {
           setOrders(data.orders);
         }
-      } catch (err) {
-        console.error("Failed to fetch orders", err);
+      } catch {
       } finally {
         setIsLoadingOrders(false);
       }

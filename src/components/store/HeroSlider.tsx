@@ -47,7 +47,7 @@ export function HeroSlider() {
           } catch (e) {}
         }
       })
-      .catch(console.error);
+      .catch(() => {});
 
     // Listen for live updates from the storefront builder/admin
     const handleMessage = (e: MessageEvent) => {

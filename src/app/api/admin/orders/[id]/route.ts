@@ -1,23 +1,21 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
-import User from "@/models/User";
 import Order from "@/models/Order";
+import { requireAdmin } from "@/lib/security";
 
 export const dynamic = 'force-dynamic';
 
-async function checkAdmin() {
-  const session = await getServerSession(authOptions);
-  if (!session || !session.user?.email) return false;
-  await connectToDatabase();
-  const user = await User.findOne({ email: session.user.email });
-  return user?.role?.toLowerCase() === "admin";
-}
+const ALLOWED_ORDER_STATUSES = new Set([
+  "pending",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+]);
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
 
     const resolvedParams = await params;
@@ -37,13 +35,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
 
     const body = await req.json();
     const { status } = body;
     
-    if (!status) return NextResponse.json({ message: "Status is required" }, { status: 400 });
+    if (!status || !ALLOWED_ORDER_STATUSES.has(status)) {
+      return NextResponse.json({ message: "Invalid order status" }, { status: 400 });
+    }
 
     const resolvedParams = await params;
     const order = await Order.findByIdAndUpdate(
@@ -63,7 +63,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
 
     const resolvedParams = await params;

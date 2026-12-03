@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import connectToDatabase from "@/lib/mongodb";
 import Setting from "@/models/Setting";
+import { requireAdmin } from "@/lib/security";
 
 export const dynamic = 'force-dynamic';
 
@@ -142,6 +143,11 @@ export async function GET(req: Request) {
 
 export async function PUT(req: Request) {
   try {
+    const { isAdmin } = await requireAdmin();
+    if (!isAdmin) {
+      return NextResponse.json({ error: "Forbidden: Admins only" }, { status: 403 });
+    }
+
     const { searchParams } = new URL(req.url);
     const body = await req.json();
     const id = searchParams.get("id") || body?.id;
@@ -194,6 +200,11 @@ export async function PUT(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
+    const { isAdmin } = await requireAdmin();
+    if (!isAdmin) {
+      return NextResponse.json({ error: "Forbidden: Admins only" }, { status: 403 });
+    }
+
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
 

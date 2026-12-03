@@ -1,28 +1,19 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
 import User from "@/models/User";
+import { requireAdmin, escapeRegex } from "@/lib/security";
 
 export const dynamic = 'force-dynamic';
 
-// Protect route to admin only
-async function checkAdmin() {
-  const session = await getServerSession(authOptions);
-  if (!session || !session.user?.email) return false;
-  await connectToDatabase();
-  const user = await User.findOne({ email: session.user.email });
-  return user?.role?.toLowerCase() === "admin";
-}
-
 export async function GET(req: Request) {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
 
+    await connectToDatabase();
     const { searchParams } = new URL(req.url);
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "15");
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "15", 10) || 15));
     const role = searchParams.get("role");
     const status = searchParams.get("status");
     const search = searchParams.get("search");
@@ -31,16 +22,17 @@ export async function GET(req: Request) {
     if (role && role !== "all") query.role = role;
     if (status && status !== "all") query.status = status;
     if (search) {
+      const safeSearch = escapeRegex(search.trim().slice(0, 100));
       query.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
+        { name: { $regex: safeSearch, $options: "i" } },
+        { email: { $regex: safeSearch, $options: "i" } },
       ];
     }
 
     const skip = (page - 1) * limit;
 
     const [users, total] = await Promise.all([
-      User.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      User.find(query).select("-password").sort({ createdAt: -1 }).skip(skip).limit(limit),
       User.countDocuments(query),
     ]);
 
@@ -87,7 +79,7 @@ export async function GET(req: Request) {
 
 export async function PUT(req: Request) {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
 
     const body = await req.json();
@@ -95,9 +87,13 @@ export async function PUT(req: Request) {
 
     if (!id) return NextResponse.json({ message: "User ID required" }, { status: 400 });
 
+    const updateFields: Record<string, string> = {};
+    if (role === "admin" || role === "user") updateFields.role = role;
+    if (status === "active" || status === "banned") updateFields.status = status;
+
     const updatedUser = await User.findByIdAndUpdate(
       id,
-      { role, status },
+      updateFields,
       { new: true }
     );
 
@@ -114,7 +110,7 @@ export async function PUT(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
 
     const body = await req.json();
