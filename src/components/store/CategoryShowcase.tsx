@@ -71,7 +71,9 @@ export function CategoryShowcase() {
         const cached = localStorage.getItem(CAT_CACHE_KEY);
         if (cached) {
           const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.filter((c: any) => c?.name && !/^[0-9a-fA-F]{24}$/.test(String(c.name).trim()));
+          }
         }
       } catch (e) {}
     }

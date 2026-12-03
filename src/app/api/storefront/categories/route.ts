@@ -56,8 +56,9 @@ export async function GET() {
       const slug = c.slug || c.name.toLowerCase().replace(/\s+/g, '-');
       const nameKey = c.name.toLowerCase().trim();
       const slugKey = slug.toLowerCase().trim();
-      const productCount = countMap[nameKey] ?? countMap[slugKey] ?? c.count ?? 0;
-      const thumbnail = c.thumbnail || imageMap[nameKey] || imageMap[slugKey] || '';
+      const idKey = idStr.toLowerCase();
+      const productCount = countMap[idKey] ?? countMap[nameKey] ?? countMap[slugKey] ?? c.count ?? 0;
+      const thumbnail = c.thumbnail || imageMap[idKey] || imageMap[nameKey] || imageMap[slugKey] || '';
 
       catMap.set(idStr, {
         id: idStr,
@@ -100,22 +101,38 @@ export async function GET() {
       }
     });
 
-    // 2. Fetch distinct product categories to ensure no category is missed
-    const productCategories = await Product.distinct("category");
+    // 2. Fetch distinct product categories to ensure no legacy string category is missed
+    const productCategories = await Product.distinct("category", { status: { $ne: 'draft' } });
     if (Array.isArray(productCategories)) {
       productCategories.forEach((catName: string) => {
         if (!catName || typeof catName !== 'string') return;
         const trimmed = catName.trim();
+        if (!trimmed || trimmed.toLowerCase() === 'uncategorized') return;
+
+        // Skip if this value is an ObjectId (already mapped via Category collection or deleted orphan)
+        if (catMap.has(trimmed) || /^[0-9a-fA-F]{24}$/.test(trimmed)) return;
+
         const slug = trimmed.toLowerCase().replace(/\s+/g, '-');
         
         // Check if already in tree (root or subcategory)
         let exists = false;
         for (const root of rootCategories) {
-          if (root.name.toLowerCase() === trimmed.toLowerCase() || root.slug === slug) {
+          if (
+            root.id === trimmed ||
+            root.name.toLowerCase() === trimmed.toLowerCase() ||
+            root.slug === slug
+          ) {
             exists = true;
             break;
           }
-          if (root.subcategories.some(sub => sub.name.toLowerCase() === trimmed.toLowerCase() || sub.slug === slug)) {
+          if (
+            root.subcategories.some(
+              sub =>
+                sub.id === trimmed ||
+                sub.name.toLowerCase() === trimmed.toLowerCase() ||
+                sub.slug === slug
+            )
+          ) {
             exists = true;
             break;
           }
