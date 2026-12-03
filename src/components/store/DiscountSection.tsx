@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { API_ROOT } from "@/lib/api";
-import { ProductCard } from "./ProductCard";
+import { ProductCard, ProductCardSkeleton } from "./ProductCard";
 import { useProducts } from "@/hooks/useProducts";
 import type { Product } from "./products";
 
@@ -40,7 +40,7 @@ export function DiscountSection() {
   const [description, setDescription] = useState("Up to 43% off signature pieces. Ends soon — once they're gone, they're gone.");
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   
-  const { data: allProducts } = useProducts();
+  const { data: allProducts, isLoading: isProductsLoading } = useProducts();
 
   useEffect(() => {
     // Initial fetch
@@ -125,11 +125,15 @@ export function DiscountSection() {
         </div>
 
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
-          {displayedProducts.map((p) => (
-            <div key={p.id} onClick={(e) => {}}>
-              <ProductCard product={p} />
-            </div>
-          ))}
+          {isProductsLoading
+            ? Array.from({ length: 4 }).map((_, i) => (
+                <ProductCardSkeleton key={i} />
+              ))
+            : displayedProducts.map((p) => (
+                <div key={p.id} onClick={(e) => {}}>
+                  <ProductCard product={p} />
+                </div>
+              ))}
         </div>
       </div>
     </section>

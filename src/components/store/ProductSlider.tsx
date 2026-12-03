@@ -161,7 +161,7 @@ export function ProductSlider({
         <div ref={emblaRef} className="-mx-2 sm:-mx-3 overflow-hidden px-2 sm:px-3 py-1 transform-gpu">
           <div className="flex gap-3 sm:gap-4 md:gap-5 will-change-transform">
             {isLoading
-              ? Array.from({ length: 4 }).map((_, i) => (
+              ? Array.from({ length: 5 }).map((_, i) => (
                   <div
                     key={i}
                     className="min-w-0 flex-[0_0_75%] sm:flex-[0_0_45%] md:flex-[0_0_30%] lg:flex-[0_0_23%] xl:flex-[0_0_19%] relative z-10"

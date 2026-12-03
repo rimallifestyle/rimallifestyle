@@ -25,6 +25,7 @@ const DEFAULT_LAYOUT = [
   { id: "shirts",        enabled: true },
   { id: "tshirts",       enabled: true },
   { id: "pants",         enabled: true },
+  { id: "panjabi",       enabled: true },
 ];
 
 export default function Home() {
@@ -368,11 +369,12 @@ export default function Home() {
             return section.enabled;
           })
           .map(section => {
-            // For category product sliders, omit empty sections to avoid flashing on reload
+            // While products are loading, show skeleton sliders for every enabled product section;
+            // once loaded, omit genuinely empty sections so no blank gaps remain.
             const categorySectionKeys = ['shirts', 'tshirts', 'polos', 'pants', 'jackets', 'hats', 'panjabi'];
             if (categorySectionKeys.includes(section.id)) {
               const prods = getProductsForSection(section.id);
-              if (prods.length === 0) return null;
+              if (!isProductsLoading && prods.length === 0) return null;
             }
 
             const component = SECTION_MAP[section.id];
@@ -386,7 +388,7 @@ export default function Home() {
 
             // Dynamic Custom Product Section added from Storefront Admin
             const prods = getProductsForSection(section.id);
-            if (prods.length === 0) return null;
+            if (!isProductsLoading && prods.length === 0) return null;
 
             return (
               <div key={section.id}>

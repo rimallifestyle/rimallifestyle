@@ -9,11 +9,18 @@ export async function GET() {
   try {
     await connectToDatabase();
     
-    // Fetch only published products
-    const products = await Product.find({ status: 'published' }).sort({ createdAt: -1 }).lean();
-    
+    // Fetch published products and categories in parallel, omitting heavy unused fields
+    const [products, categories] = await Promise.all([
+      Product.find({ status: 'published' })
+        .select('-customTabs -globalAttributes -shortDescription')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Category.find()
+        .select('_id name slug parent')
+        .lean(),
+    ]);
+
     try {
-      const categories = await Category.find().lean();
       
       const idToCat = new Map<string, any>();
       const nameToCat = new Map<string, any>();

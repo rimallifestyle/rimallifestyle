@@ -289,11 +289,14 @@ export function CategoryShowcase() {
       >
         <div className="w-full px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16">
           <div className="flex gap-3 sm:gap-4 md:gap-5 overflow-hidden">
-            {Array.from({ length: 4 }).map((_, i) => (
+            {Array.from({ length: 5 }).map((_, i) => (
               <div 
                 key={i} 
-                className="aspect-[4/5] min-w-0 flex-[0_0_46%] sm:flex-[0_0_45%] md:flex-[0_0_30%] lg:flex-[0_0_23%] xl:flex-[0_0_19%] rounded-xl sm:rounded-2xl bg-card/40 border border-border/30 animate-pulse" 
-              />
+                className="aspect-[4/5] min-w-0 flex-[0_0_46%] sm:flex-[0_0_45%] md:flex-[0_0_30%] lg:flex-[0_0_23%] xl:flex-[0_0_19%] rounded-xl sm:rounded-2xl bg-card/50 border border-white/10 animate-pulse p-4 flex flex-col justify-end" 
+              >
+                <div className="h-3 w-16 bg-white/15 rounded mb-2" />
+                <div className="h-5 w-2/3 bg-white/20 rounded" />
+              </div>
             ))}
           </div>
         </div>
