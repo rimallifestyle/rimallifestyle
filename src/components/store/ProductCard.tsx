@@ -188,13 +188,6 @@ export function ProductCard({ product }: { product: Product }) {
             {formatCategoryBadge(product)}
           </span>
         )}
-        <div className="flex items-center gap-1 text-[11px] ml-auto">
-          <span className="text-muted-foreground text-[10px] uppercase tracking-wider">Total Stock:</span>
-          <span className={`font-semibold font-mono ${isOutOfStock ? 'text-red-400' : isLowStock ? 'text-amber-400' : 'text-emerald-400'
-            }`}>
-            {stockQty}
-          </span>
-        </div>
       </div>
     </article>
   );
@@ -275,9 +268,11 @@ export function ProductCardOverlay({ product }: { product: Product }) {
             <p className="text-[10px] font-medium uppercase tracking-[0.3em] text-gold">
               {formatCategoryBadge(product)}
             </p>
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-cream/90 bg-black/40 px-2.5 py-0.5 rounded-full border border-white/10 backdrop-blur-sm">
-              Total Stock: <strong className={isOutOfStock ? "text-red-400" : isLowStock ? "text-amber-400" : "text-emerald-400"}>{stockQty}</strong>
-            </span>
+            {isOutOfStock && (
+              <span className="text-[10px] uppercase tracking-wider font-semibold text-red-400 bg-black/40 px-2.5 py-0.5 rounded-full border border-red-400/20 backdrop-blur-sm">
+                Out of Stock
+              </span>
+            )}
           </div>
           <Link href={`/product/${product.slug || product.id}`}>
             <h3 className="mt-1 font-display text-xl leading-tight text-cream md:text-2xl hover:text-gold transition">
@@ -342,19 +337,14 @@ export function ProductCardMinimal({ product }: { product: Product }) {
             className="aspect-[3/4] w-full group-hover:scale-[1.04]"
           />
         </Link>
-        {isOutOfStock ? (
+        {isOutOfStock && (
           <span className="absolute left-0 top-4 bg-red-500/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-white">
             Out of Stock
-          </span>
-        ) : (
-          <span className={`absolute left-0 top-4 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-white ${isLowStock ? 'bg-amber-600/95' : 'bg-emerald-600/90'
-            }`}>
-            Stock: {stockQty}
           </span>
         )}
 
         {product.tag && !isOutOfStock && (
-          <span className="absolute left-0 top-12 bg-maroon-deep px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">
+          <span className="absolute left-0 top-4 bg-maroon-deep px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">
             {product.tag}
           </span>
         )}
@@ -376,9 +366,6 @@ export function ProductCardMinimal({ product }: { product: Product }) {
               (48)
             </span>
           </div>
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-            Stock: <span className={`font-semibold font-mono ${isOutOfStock ? "text-red-400" : isLowStock ? "text-amber-400" : "text-emerald-400"}`}>{stockQty}</span>
-          </span>
         </div>
         <Link href={`/product/${product.slug || product.id}`}>
           <h3 className="mt-2 font-display text-base leading-snug transition group-hover:text-gold">
@@ -482,14 +469,6 @@ export function ProductCardDetailed({ product }: { product: Product }) {
               </div>
             )}
           </div>
-        </div>
-
-        <div className="mt-2.5 flex items-center justify-between text-xs py-1.5 px-3 rounded-xl bg-secondary/50 border border-border/40">
-          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Stock</span>
-          <span className={`font-semibold font-mono text-xs ${isOutOfStock ? 'text-red-400' : isLowStock ? 'text-amber-400' : 'text-emerald-400'
-            }`}>
-            {isOutOfStock ? "0" : stockQty}
-          </span>
         </div>
 
         <div className="mt-3 flex items-center gap-1 text-gold">

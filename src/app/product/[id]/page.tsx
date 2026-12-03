@@ -846,30 +846,6 @@ export default function ProductPage() {
                   </button>
                 </div>
               </div>
-
-              {/* Stock Display Badge */}
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-lg bg-card/70 border border-border/80 backdrop-blur-sm h-10">
-                <span className={`h-2 w-2 rounded-full ${
-                  isOutOfStock ? "bg-red-500" : isLowStock ? "bg-amber-400 animate-pulse" : "bg-emerald-500 animate-pulse"
-                }`} />
-                <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-                  Stock:
-                </span>
-                <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded-md border ${
-                  isOutOfStock 
-                    ? "bg-red-500/10 text-red-400 border-red-500/20" 
-                    : isLowStock 
-                    ? "bg-amber-500/10 text-amber-400 border-amber-500/20" 
-                    : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                }`}>
-                  {isOutOfStock ? "0" : currentStock}
-                </span>
-                {currentStock > 0 && (
-                  <span className="text-[11px] text-muted-foreground hidden sm:inline">
-                    available
-                  </span>
-                )}
-              </div>
             </div>
 
             {/* Actions */}
@@ -1262,12 +1238,6 @@ export default function ProductPage() {
 
       {/* Mobile Sticky Action Bar */}
       <div className="fixed bottom-2 left-3 right-3 z-50 p-2 bg-background/85 backdrop-blur-xl border border-border md:hidden shadow-[0_8px_30px_rgba(0,0,0,0.4)] rounded-2xl pb-safe">
-        <div className="flex items-center justify-between px-2 pb-1.5 text-[11px]">
-          <span className="text-muted-foreground font-medium">Stock:</span>
-          <span className={`font-semibold font-mono ${isOutOfStock ? "text-red-400" : isLowStock ? "text-amber-400" : "text-emerald-400"}`}>
-            {isOutOfStock ? "0" : currentStock}
-          </span>
-        </div>
         <div className="flex gap-2.5">
           <button
             onClick={() => {
@@ -1336,10 +1306,6 @@ export default function ProductPage() {
               <p className="text-sm font-medium text-cream line-clamp-1">{product.name}</p>
               <div className="flex items-center gap-2 mt-1">
                 <p className="text-gold font-semibold">৳{(product.price ?? 0).toLocaleString()}</p>
-                <span className="text-muted-foreground text-xs">•</span>
-                <p className={`text-xs font-semibold ${isOutOfStock ? 'text-red-400' : isLowStock ? 'text-amber-400' : 'text-emerald-400'}`}>
-                  Stock: {isOutOfStock ? "0" : currentStock}
-                </p>
               </div>
             </div>
           </div>
