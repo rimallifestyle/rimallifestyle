@@ -480,25 +480,25 @@ export function ProductCardDetailed({ product }: { product: Product }) {
           </span>
         </div>
 
-        <div className="mt-auto flex flex-col gap-2 pt-4">
+        <div className="mt-auto flex flex-col lg:flex-row gap-2 pt-4">
           <button
             onClick={navigateToProduct}
             disabled={isOutOfStock}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-gold px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-foreground shadow-sm transition hover:bg-cream disabled:opacity-50"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-gold px-4 lg:px-2.5 py-2.5 text-[11px] lg:text-[10px] font-semibold uppercase tracking-[0.2em] lg:tracking-[0.08em] whitespace-nowrap text-accent-foreground shadow-sm transition hover:bg-cream disabled:opacity-50 cursor-pointer"
           >
             Buy Now
           </button>
           <button
             onClick={handleAddToCart}
             disabled={isAdding || isOutOfStock}
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-border/70 bg-transparent px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground transition hover:border-gold hover:bg-card hover:text-gold disabled:opacity-50"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-border/70 bg-transparent px-4 lg:px-2.5 py-2.5 text-[11px] lg:text-[10px] font-semibold uppercase tracking-[0.2em] lg:tracking-[0.08em] whitespace-nowrap text-foreground transition hover:border-gold hover:bg-card hover:text-gold disabled:opacity-50 cursor-pointer"
           >
             {isAdding ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 lg:h-3 lg:w-3 animate-spin shrink-0" />
             ) : (
-              <ShoppingBag className="h-3.5 w-3.5" />
-            )}{" "}
-            {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+              <ShoppingBag className="h-3.5 w-3.5 lg:h-3 lg:w-3 shrink-0" />
+            )}
+            <span>{isOutOfStock ? 'Out of Stock' : 'Add to Cart'}</span>
           </button>
         </div>
       </div>
@@ -538,7 +538,7 @@ export function ProductCardSkeleton({ variant = "default" }: { variant?: "defaul
           <div className="h-3 w-1/3 bg-white/10 rounded mb-2" />
           <div className="h-5 w-4/5 bg-white/15 rounded mb-3" />
           <div className="h-6 w-1/3 bg-white/10 rounded mb-4" />
-          <div className="mt-auto flex flex-col gap-2 pt-3">
+          <div className="mt-auto flex flex-col lg:flex-row gap-2 pt-3">
             <div className="h-9 w-full bg-white/10 rounded-full" />
             <div className="h-9 w-full bg-white/10 rounded-full" />
           </div>
