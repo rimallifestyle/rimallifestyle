@@ -7,7 +7,6 @@ import { AuthModal } from "@/components/store/AuthModal";
 import { CartSidebar } from "@/components/store/CartSidebar";
 import { SearchOverlay } from "@/components/store/SearchOverlay";
 import { MobileNav } from "@/components/store/MobileNav";
-import { FloatingWhatsApp } from "@/components/store/FloatingWhatsApp";
 
 export function GlobalModals() {
   const pathname = usePathname();
@@ -19,7 +18,7 @@ export function GlobalModals() {
     setShowAuthModal,
   } = useUserSync();
 
-  // Do not render storefront modals, bottom navbar, or WhatsApp widget on admin routes
+  // Do not render storefront modals or bottom navbar on admin routes
   if (pathname?.startsWith("/admin")) {
     return null;
   }
@@ -41,7 +40,6 @@ export function GlobalModals() {
       <CartSidebar />
       <SearchOverlay />
       <MobileNav />
-      <FloatingWhatsApp />
     </>
   );
 }
