@@ -43,12 +43,29 @@ export async function POST(req: Request) {
 
     await connectToDatabase();
 
-    // Verify OTP (case-insensitive email)
-    const validOTP = await OTP.findOne({
+    // Verify OTP (case-insensitive email, strictly registration type, max 5 failed attempts)
+    const otpRecord = await OTP.findOne({
       email: { $regex: new RegExp(`^${escapeRegex(cleanEmail)}$`, "i") },
-      otp: cleanOtp,
-    });
-    if (!validOTP) {
+      type: { $in: ["register", null] },
+    }).sort({ createdAt: -1 });
+
+    if (!otpRecord) {
+      return NextResponse.json(
+        { message: "Invalid or expired OTP" },
+        { status: 400 }
+      );
+    }
+
+    if (otpRecord.otp !== cleanOtp) {
+      const nextAttempts = (otpRecord.attempts || 0) + 1;
+      if (nextAttempts >= 5) {
+        await OTP.deleteMany({ email: otpRecord.email, type: { $in: ["register", null] } });
+        return NextResponse.json(
+          { message: "Too many incorrect OTP attempts. Please request a new code." },
+          { status: 400 }
+        );
+      }
+      await OTP.updateOne({ _id: otpRecord._id }, { $set: { attempts: nextAttempts } });
       return NextResponse.json(
         { message: "Invalid or expired OTP" },
         { status: 400 }

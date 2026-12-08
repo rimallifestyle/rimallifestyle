@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
+import { escapeRegex } from "@/lib/security";
 
 export async function POST(req: Request) {
   try {
@@ -13,7 +14,9 @@ export async function POST(req: Request) {
     }
 
     await connectToDatabase();
-    const user = await User.findOne({ email: session.user.email });
+    const user = await User.findOne({
+      email: { $regex: new RegExp(`^${escapeRegex(session.user.email.trim())}$`, "i") },
+    });
     if (!user) {
       return NextResponse.json({ success: false, message: "User not found" }, { status: 404 });
     }
@@ -21,27 +24,47 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { name, phone, address, current_password, new_password, avatar } = body;
 
-    // Update basic fields
-    if (name) user.name = name;
-    if (phone !== undefined) user.phone = phone;
-    if (address !== undefined) user.address = address;
-    if (avatar) user.avatar = avatar;
+    // Update basic fields with length & scheme guards
+    if (name && typeof name === "string") user.name = name.trim().slice(0, 120);
+    if (phone !== undefined) user.phone = String(phone).trim().slice(0, 30);
+    if (address !== undefined) user.address = String(address).trim().slice(0, 500);
+    if (avatar && typeof avatar === "string") {
+      const cleanAvatar = avatar.trim();
+      if (cleanAvatar.startsWith("https://") || cleanAvatar.startsWith("/")) {
+        user.avatar = cleanAvatar.slice(0, 500);
+      }
+    }
 
     // Handle password change if requested
     if (new_password) {
+      const cleanNewPw = String(new_password);
+      if (cleanNewPw.length < 6 || cleanNewPw.length > 128) {
+        return NextResponse.json(
+          { success: false, message: "New password must be between 6 and 128 characters." },
+          { status: 400 }
+        );
+      }
+
+      if (!user.password) {
+        return NextResponse.json(
+          { success: false, message: "Password login is not enabled for this OAuth account." },
+          { status: 400 }
+        );
+      }
+
       if (!current_password) {
         return NextResponse.json({ success: false, message: "Current password is required to set a new password." }, { status: 400 });
       }
 
       // Check current password
-      const isMatch = await bcrypt.compare(current_password, user.password);
+      const isMatch = await bcrypt.compare(String(current_password), user.password);
       if (!isMatch) {
         return NextResponse.json({ success: false, message: "Incorrect current password." }, { status: 400 });
       }
 
       // Hash new password
       const salt = await bcrypt.genSalt(10);
-      user.password = await bcrypt.hash(new_password, salt);
+      user.password = await bcrypt.hash(cleanNewPw, salt);
     }
 
     await user.save();

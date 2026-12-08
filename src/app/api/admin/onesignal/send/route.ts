@@ -1,24 +1,11 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
 import Setting from "@/models/Setting";
-import User from "@/models/User";
-
-async function checkAdmin() {
-  const session = await getServerSession(authOptions);
-  if (!session || !session.user?.email) return false;
-  await connectToDatabase();
-  const cleanEmail = session.user.email.trim();
-  const user = await User.findOne({
-    email: { $regex: new RegExp(`^${cleanEmail.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&")}$`, "i") }
-  });
-  return user?.role?.toLowerCase() === "admin";
-}
+import { requireAdmin } from "@/lib/security";
 
 export async function POST(req: Request) {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) {
       return NextResponse.json({ message: "Forbidden: Admins only" }, { status: 403 });
     }
@@ -40,8 +27,9 @@ export async function POST(req: Request) {
     const setting = await Setting.findOne({ key: "onesignal_settings" });
     const config = setting?.value;
 
+    const rawBodyApiKey = body.apiKey ? String(body.apiKey).trim() : "";
     const appId = body.appId || config?.appId;
-    const apiKey = body.apiKey || config?.apiKey;
+    const apiKey = rawBodyApiKey && !rawBodyApiKey.includes("****") ? rawBodyApiKey : config?.apiKey;
 
     if (!appId || !apiKey) {
       return NextResponse.json({ 
@@ -89,10 +77,9 @@ export async function POST(req: Request) {
       id: data.id,
       recipients: data.recipients || 0
     });
-  } catch (error: any) {
-    console.error("OneSignal Send Broadcast Error:", error);
+  } catch {
     return NextResponse.json(
-      { message: error.message || "Failed to send push notification" },
+      { message: "Failed to send push notification" },
       { status: 500 }
     );
   }

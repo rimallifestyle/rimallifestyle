@@ -5,6 +5,7 @@ import { ArrowLeft, Upload, Save, ImagePlus, CheckCircle2, Plus, FolderPlus, Loa
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { fetchWithAuth, uploadImageToWP } from '@/lib/api'
+import { uploadAdminImage, safeParseJson } from '@/lib/client-upload'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { RichTextEditor } from '@/components/admin/products/RichTextEditor'
@@ -296,19 +297,7 @@ export default function AddProductPage() {
 
     try {
       const uploadImageToCloudinary = async (file: File) => {
-        if (file.size > 10 * 1024 * 1024) {
-          throw new Error(`File "${file.name}" is too large (max 10MB).`);
-        }
-        const data = new FormData();
-        data.append("file", file);
-        data.append("folder", "rimal_store/products");
-        const res = await fetch('/api/admin/upload', {
-          method: 'POST',
-          body: data
-        });
-        const uploadData = await res.json();
-        if (!res.ok) throw new Error(uploadData.error || uploadData.message || "Image upload failed");
-        return uploadData.url;
+        return await uploadAdminImage(file, "rimal_store/products");
       }
 
       let imageUrl = imagePreview && !imagePreview.startsWith('blob:') ? imagePreview : null
@@ -355,7 +344,7 @@ export default function AddProductPage() {
         body: JSON.stringify(productData)
       })
       
-      const data = await res.json()
+      const data = await safeParseJson(res)
       if (!res.ok) throw new Error(data.message || data.error || 'Failed to save product')
 
       toast.success(status === 'draft' ? 'Product saved as draft (unpublished)!' : `Product ${editId ? 'updated' : 'published'} successfully!`)

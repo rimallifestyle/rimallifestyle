@@ -15,7 +15,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
   const [password, setPassword] = useState('')
   const [maskedEmail, setMaskedEmail] = useState('')
   const [otp, setOtp] = useState('')
-  
+
   // Forgot password fields
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -23,7 +23,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  
+
   // Resend cooldown timer
   const [countdown, setCountdown] = useState(0)
 
@@ -40,7 +40,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
     e.preventDefault()
     setIsSubmitting(true)
     setError(null)
-    
+
     try {
       const res = await fetch('/api/admin/auth/send-login-otp', {
         method: 'POST',
@@ -117,11 +117,12 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
         return
       }
 
-      // Complete NextAuth session
+      // Complete NextAuth session with single-use 2FA grant token
       const result = await signIn("credentials", {
         redirect: false,
         email: email.trim(),
         password,
+        twoFactorToken: data.twoFactorToken,
       })
 
       if (result?.error) {
@@ -252,15 +253,15 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
 
   return (
     <div className="min-h-screen w-full flex bg-[#050000]">
-      
+
       {/* Left Side: Login Form */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-8 sm:p-12 relative z-10">
-        
+
         {/* Animated Background Gradients */}
         <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-red-900/10 rounded-full blur-[120px] pointer-events-none" />
         <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-amber-900/10 rounded-full blur-[100px] pointer-events-none" />
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
@@ -277,25 +278,25 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                 <Store className="w-6 h-6 text-[#C52A35]" />
               )}
             </div>
-            
+
             <h1 className="text-3xl sm:text-4xl font-bold text-white mb-2">
-              {mode === 'otp' 
+              {mode === 'otp'
                 ? 'Security Verification'
-                : mode === 'forgot_email' 
-                ? 'Forgot Password'
-                : mode === 'forgot_otp'
-                ? 'Create New Password'
-                : 'Welcome back'}
+                : mode === 'forgot_email'
+                  ? 'Forgot Password'
+                  : mode === 'forgot_otp'
+                    ? 'Create New Password'
+                    : 'Welcome back'}
             </h1>
-            
+
             <p className="text-white/50 text-sm sm:text-base">
               {mode === 'otp'
                 ? `Enter the 6-digit 2FA login code sent to ${maskedEmail}`
                 : mode === 'forgot_email'
-                ? 'Enter your administrator email to receive a password reset code.'
-                : mode === 'forgot_otp'
-                ? 'Enter the 6-digit code from your email and set your new password.'
-                : 'Sign in to Rimal Storefront admin panel to manage your business.'}
+                  ? 'Enter your administrator email to receive a password reset code.'
+                  : mode === 'forgot_otp'
+                    ? 'Enter the 6-digit code from your email and set your new password.'
+                    : 'Sign in to Rimal Storefront admin panel to manage your business.'}
             </p>
           </div>
 
@@ -322,8 +323,8 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-white/40 group-focus-within:text-[#C52A35] transition-colors">
                     <Mail className="w-5 h-5" />
                   </div>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -336,7 +337,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between pl-1 pr-1">
                   <label className="text-sm font-medium text-white/80">Password</label>
-                  <button 
+                  <button
                     type="button"
                     onClick={() => {
                       setError(null)
@@ -351,15 +352,15 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-white/40 group-focus-within:text-[#C52A35] transition-colors">
                     <Lock className="w-5 h-5" />
                   </div>
-                  <input 
-                    type={showPassword ? 'text' : 'password'} 
+                  <input
+                    type={showPassword ? 'text' : 'password'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     className="w-full h-12 pl-12 pr-12 bg-white/5 border border-white/10 rounded-2xl text-white placeholder:text-white/20 focus:outline-none focus:border-[#C52A35]/50 focus:bg-white/10 transition-all shadow-[0_4px_30px_rgba(0,0,0,0.1)] backdrop-blur-sm"
                   />
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute inset-y-0 right-0 pr-4 flex items-center text-white/40 hover:text-white transition-colors"
@@ -370,8 +371,8 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
               </div>
 
               <div className="pt-2">
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={isSubmitting}
                   className="group relative w-full h-12 bg-gradient-to-r from-[#7A1111] to-[#550000] rounded-2xl text-white font-semibold flex items-center justify-center overflow-hidden transition-all hover:shadow-[0_0_30px_rgba(122,17,17,0.4)] disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
                 >
@@ -398,8 +399,8 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                 <label className="text-xs uppercase tracking-widest font-semibold text-gold block text-center">
                   6-Digit Verification Code
                 </label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   maxLength={6}
                   required
                   autoFocus
@@ -410,8 +411,8 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                 />
               </div>
 
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 disabled={isSubmitting || otp.length !== 6}
                 className="w-full h-12 bg-gold text-black rounded-2xl font-bold flex items-center justify-center gap-2 transition-all hover:bg-gold/90 disabled:opacity-50 cursor-pointer shadow-lg"
               >
@@ -464,8 +465,8 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-white/40 group-focus-within:text-[#C52A35] transition-colors">
                     <Mail className="w-5 h-5" />
                   </div>
-                  <input 
-                    type="email" 
+                  <input
+                    type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -475,8 +476,8 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                 </div>
               </div>
 
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 disabled={isSubmitting}
                 className="w-full h-12 bg-gradient-to-r from-[#7A1111] to-[#550000] rounded-2xl text-white font-semibold flex items-center justify-center gap-2 hover:shadow-[0_0_20px_rgba(122,17,17,0.5)] transition-all cursor-pointer disabled:opacity-50"
               >
@@ -513,8 +514,8 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                 <label className="text-xs uppercase tracking-widest font-semibold text-gold block text-center">
                   6-Digit Reset Code
                 </label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   maxLength={6}
                   required
                   autoFocus
@@ -531,15 +532,15 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-white/40">
                     <Lock className="w-4 h-4" />
                   </div>
-                  <input 
-                    type={showNewPassword ? 'text' : 'password'} 
+                  <input
+                    type={showNewPassword ? 'text' : 'password'}
                     required
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="At least 6 characters"
                     className="w-full h-11 pl-10 pr-10 bg-white/5 border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:border-gold"
                   />
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
                     className="absolute inset-y-0 right-0 pr-3 flex items-center text-white/40 hover:text-white"
@@ -555,8 +556,8 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-white/40">
                     <Lock className="w-4 h-4" />
                   </div>
-                  <input 
-                    type={showNewPassword ? 'text' : 'password'} 
+                  <input
+                    type={showNewPassword ? 'text' : 'password'}
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
@@ -566,8 +567,8 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
                 </div>
               </div>
 
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 disabled={isSubmitting}
                 className="w-full h-12 bg-gold text-black rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-gold/90 transition-all cursor-pointer shadow-lg disabled:opacity-50 mt-2"
               >
@@ -602,9 +603,9 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
 
       {/* Right Side: Visual/Image Branding */}
       <div className="hidden lg:block lg:w-1/2 relative overflow-hidden">
-        <div 
+        <div
           className="absolute inset-0 bg-cover bg-center transform scale-105"
-          style={{ 
+          style={{
             backgroundImage: 'url("https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=2070&auto=format&fit=crop")',
           }}
         />
@@ -613,7 +614,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
         <div className="absolute inset-0 bg-gradient-to-t from-[#050000] via-transparent to-transparent" />
 
         <div className="absolute inset-0 flex flex-col justify-end p-12">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4, duration: 0.8 }}
@@ -643,7 +644,7 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
           </motion.div>
         </div>
       </div>
-      
+
     </div>
   )
 }

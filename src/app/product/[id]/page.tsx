@@ -549,7 +549,7 @@ export default function ProductPage() {
                   },
                 }
               : {}),
-          }),
+          }).replace(/</g, "\\u003c"),
         }}
       />
 

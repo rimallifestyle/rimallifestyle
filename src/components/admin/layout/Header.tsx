@@ -25,7 +25,10 @@ export function Header({
   }
 
   const getAvatarUrl = (name: string) => {
-    if (userProfile?.avatar) return userProfile.avatar;
+    const rawAvatar = userProfile?.avatar;
+    if (rawAvatar && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(rawAvatar)) {
+      return rawAvatar;
+    }
     const displayName = name || 'Admin'
     return `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=550000&color=fff`
   }

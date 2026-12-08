@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { Save, Loader2, Image as ImageIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { uploadAdminImage } from '@/lib/client-upload'
 
 const API = '/api/storefront/settings?key=site_identity'
 
@@ -45,18 +46,12 @@ export default function SiteIdentitySettings() {
     const file = e.target.files?.[0]; 
     if (!file) return
     setUploading(true)
-    const form = new FormData(); 
-    form.append('image', file)
     try {
-      const res = await fetch('/api/upload', { method: 'POST', body: form })
-      const json = await res.json()
-      if (res.ok && json.url) { 
-        setData(prev => ({ ...prev, logoUrl: json.url }))
-        toast.success('Logo uploaded!') 
-      }
-      else throw new Error()
-    } catch { 
-      toast.error('Upload failed') 
+      const url = await uploadAdminImage(file, 'rimal_storefront')
+      setData(prev => ({ ...prev, logoUrl: url }))
+      toast.success('Logo uploaded!')
+    } catch (err: any) {
+      toast.error(err?.message || 'Upload failed')
     }
     finally { 
       setUploading(false); 

@@ -7,6 +7,17 @@ import { requireAdmin } from "@/lib/security";
 
 export const dynamic = 'force-dynamic';
 
+function sanitizeImageUrl(url?: string, fallback = ''): string {
+  if (!url || typeof url !== 'string') return fallback;
+  const trimmed = url.trim();
+  if (!trimmed) return fallback;
+  // Prevent Mixed Content / connection refused errors from legacy local XAMPP URLs on HTTPS
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(trimmed)) {
+    return fallback;
+  }
+  return trimmed;
+}
+
 export async function GET() {
   try {
     const { isAdmin } = await requireAdmin();
@@ -113,7 +124,7 @@ export async function GET() {
       total: o.total || 0,
       status: o.status || 'pending',
       date: new Date(o.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      avatar: o.customerAvatar || '',
+      avatar: sanitizeImageUrl(o.customerAvatar, ''),
       paymentMethod: o.paymentMethod || 'Cash on Delivery',
       itemCount: Array.isArray(o.cart) ? o.cart.length : 1
     }));
@@ -133,7 +144,7 @@ export async function GET() {
               category: item.product?.category || item.category || 'General',
               sales: 0,
               revenue: 0,
-              image: item.product?.image || item.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=150&q=80'
+              image: sanitizeImageUrl(item.product?.image || item.image, 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=150&q=80')
             };
           }
           const qty = item.quantity || 1;
@@ -156,7 +167,7 @@ export async function GET() {
             category: p.category || p.parentCategory || 'Fashion',
             sales: 0,
             revenue: p.regularPrice || 0,
-            image: p.image || p.imageUrl || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=150&q=80'
+            image: sanitizeImageUrl(p.image || p.imageUrl, 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=150&q=80')
           });
           if (topProducts.length >= 5) break;
         }

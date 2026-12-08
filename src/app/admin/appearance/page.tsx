@@ -6,6 +6,7 @@ import { ScrollReveal } from '@/components/ui/ScrollReveal'
 import { cn } from '@/lib/utils'
 
 import { toast } from 'sonner'
+import { uploadAdminImage } from '@/lib/client-upload'
 
 export default function AppearancePage() {
   const [isLoading, setIsLoading] = useState(true)
@@ -62,24 +63,12 @@ export default function AppearancePage() {
     }
     
     setUploadingLogo(true)
-    
-    const formData = new FormData()
-    formData.append("file", file)
-    
     try {
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        body: formData
-      })
-      const uploadData = await res.json()
-      
-      if (res.ok && uploadData.url) { 
-        setData(prev => ({ ...prev, logoUrl: uploadData.url }))
-        toast.success('Logo uploaded! Click Save Changes to apply.') 
-      }
-      else throw new Error(uploadData.error || 'Upload failed')
-    } catch { 
-      toast.error('Upload failed') 
+      const url = await uploadAdminImage(file, 'rimal_store/appearance')
+      setData(prev => ({ ...prev, logoUrl: url }))
+      toast.success('Logo uploaded! Click Save Changes to apply.')
+    } catch (err: any) {
+      toast.error(err?.message || 'Upload failed')
     } finally {
       setUploadingLogo(false)
       if (e.target) e.target.value = ''
@@ -97,24 +86,12 @@ export default function AppearancePage() {
     }
 
     setUploadingFavicon(true)
-    
-    const formData = new FormData()
-    formData.append("file", file)
-    
     try {
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        body: formData
-      })
-      const uploadData = await res.json()
-      
-      if (res.ok && uploadData.url) { 
-        setData(prev => ({ ...prev, faviconUrl: uploadData.url }))
-        toast.success('Favicon uploaded! Click Save Changes to apply.') 
-      }
-      else throw new Error(uploadData.error || 'Upload failed')
-    } catch { 
-      toast.error('Upload failed') 
+      const url = await uploadAdminImage(file, 'rimal_store/appearance')
+      setData(prev => ({ ...prev, faviconUrl: url }))
+      toast.success('Favicon uploaded! Click Save Changes to apply.')
+    } catch (err: any) {
+      toast.error(err?.message || 'Upload failed')
     } finally {
       setUploadingFavicon(false)
       if (e.target) e.target.value = ''

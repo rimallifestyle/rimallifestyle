@@ -49,6 +49,13 @@ export async function POST(req: Request) {
       );
     }
 
+    if (user.status === "banned") {
+      return NextResponse.json(
+        { message: "Your account has been suspended. Please contact support." },
+        { status: 403 }
+      );
+    }
+
     const role = (user.role || "").toLowerCase();
     if (role !== "admin") {
       return NextResponse.json(

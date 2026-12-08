@@ -20,10 +20,14 @@ export async function GET(req: Request) {
       return NextResponse.json({ message: "Setting key is required" }, { status: 400 });
     }
 
-    const setting = await Setting.findOne({ key });
-    
+    const setting = await Setting.findOne({ key }).lean();
+    let val = (setting as any)?.value || null;
+    if (key === "smtp_settings" && val && typeof val === "object" && val.pass) {
+      val = { ...val, pass: "********" };
+    }
+
     return NextResponse.json(
-      { data: setting?.value || null },
+      { data: val },
       { status: 200 }
     );
   } catch (error: any) {
@@ -51,10 +55,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Setting key is required" }, { status: 400 });
     }
 
+    let valueToSave = value;
+    if (key === "smtp_settings" && value && typeof value === "object") {
+      const existing = await Setting.findOne({ key: "smtp_settings" }).lean();
+      const prevPass = (existing as any)?.value?.pass || "";
+      valueToSave = {
+        ...value,
+        pass: value.pass === "********" ? prevPass : value.pass,
+      };
+    }
+
     // Upsert setting
     await Setting.findOneAndUpdate(
       { key },
-      { key, value },
+      { key, value: valueToSave },
       { upsert: true, new: true }
     );
 

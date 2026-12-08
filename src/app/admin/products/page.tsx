@@ -71,7 +71,8 @@ export default function ProductsPage() {
   }
 
   const handleCopyLink = (product: any) => {
-    const url = `http://localhost:3000/product/${product.slug || product._id}`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const url = `${origin}/product/${product.slug || product._id}`;
     navigator.clipboard.writeText(url);
     setCopiedId(product._id);
     setTimeout(() => setCopiedId(null), 2000);
@@ -309,7 +310,7 @@ export default function ProductsPage() {
                   <td className="py-3 pr-4 rounded-r-2xl bg-transparent group-hover:bg-white/5 transition-colors border-b border-white/5 group-hover:border-transparent">
                     <div className="flex items-center justify-end gap-2 relative">
                       <a 
-                        href={`http://localhost:3000/product/${product.slug || product._id}`}
+                        href={`/product/${product.slug || product._id}`}
                         target="_blank" 
                         rel="noreferrer"
                         className="p-2 rounded-lg hover:bg-white/10 text-white/50 hover:text-white transition-colors" 

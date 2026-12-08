@@ -66,8 +66,28 @@ export async function GET() {
         p.parentCategory = effectiveParent ? effectiveParent.name : (p.parentCategory ? p.parentCategory : undefined);
         p.parentCategorySlug = effectiveParent?.slug || undefined;
         p.parentCategoryId = effectiveParent?._id?.toString() || (typeof p.parentCategory === 'string' ? p.parentCategory : undefined);
+
+        // Mask exact warehouse inventory numbers while preserving availability flags for UI
+        const rawQty = Number(p.stockQuantity ?? 0);
+        p.stockStatus = rawQty > 0 ? "instock" : "outofstock";
+        delete p.stockQuantity;
+        if (p.variantStocks && typeof p.variantStocks === "object") {
+          const maskedVariants: Record<string, number> = {};
+          for (const [k, v] of Object.entries(p.variantStocks)) {
+            maskedVariants[k] = Number(v) > 0 ? 25 : 0;
+          }
+          p.variantStocks = maskedVariants;
+        }
       });
     } catch {}
+
+    // Ensure stockQuantity is never leaked even if category resolution throws
+    products.forEach((p: any) => {
+      if (p.stockQuantity !== undefined) {
+        p.stockStatus = Number(p.stockQuantity) > 0 ? "instock" : "outofstock";
+        delete p.stockQuantity;
+      }
+    });
     
     return NextResponse.json(products);
   } catch {

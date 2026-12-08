@@ -33,8 +33,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const isStorefront = pathname.startsWith('/admin/storefront')
 
   const isCheckingAuth = status === "loading"
-  const isAdmin = (session?.user as any)?.role?.toLowerCase() === "admin"
-  const isAuthenticated = (status === "authenticated" && isAdmin) || manuallyAuthenticated
+  const isAdmin =
+    (session?.user as any)?.role?.toLowerCase() === "admin" &&
+    !(session?.user as any)?.banned
+  const isAuthenticated =
+    (status === "authenticated" && isAdmin) ||
+    (status !== "authenticated" && manuallyAuthenticated)
 
   const handleSwitchStorefront = () => {
     setIsSwitchingToStorefront(true)

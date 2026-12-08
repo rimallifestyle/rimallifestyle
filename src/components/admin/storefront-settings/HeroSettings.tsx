@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { Save, Loader2, Image as ImageIcon, Trash2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
+import { uploadAdminImage } from '@/lib/client-upload'
 import banner1 from "@/assets/banner-1.jpg"
 import banner2 from "@/assets/banner-2.jpg"
 import banner3 from "@/assets/banner-3.jpg"
@@ -60,13 +61,11 @@ export default function HeroSliderPage() {
   const uploadImage = async (i: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return
     setUploading(true)
-    const form = new FormData(); form.append('image', file)
     try {
-      const res = await fetch('/api/upload', { method: 'POST', body: form })
-      const data = await res.json()
-      if (res.ok && data.url) { update(i, 'image', data.url); toast.success('Image uploaded!') }
-      else throw new Error()
-    } catch { toast.error('Upload failed') }
+      const url = await uploadAdminImage(file, 'rimal_storefront')
+      update(i, 'image', url)
+      toast.success('Image uploaded!')
+    } catch (err: any) { toast.error(err?.message || 'Upload failed') }
     finally { setUploading(false); e.target.value = '' }
   }
 

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Save, Loader2, Image as ImageIcon, RotateCcw, Eye, Type } from "lucide-react";
 import { toast } from "sonner";
+import { uploadAdminImage } from "@/lib/client-upload";
 import banner3 from "@/assets/banner-3.jpg";
 
 const API = "/api/storefront/settings?key=shop_banner_settings";
@@ -69,17 +70,10 @@ export default function ShopBannerSettings() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-    const form = new FormData();
-    form.append("image", file);
     try {
-      const res = await fetch("/api/upload", { method: "POST", body: form });
-      const data = await res.json();
-      if (res.ok && data.url) {
-        setSettings((prev) => ({ ...prev, bannerUrl: data.url }));
-        toast.success("Banner image uploaded!");
-      } else {
-        throw new Error(data.error || "Upload failed");
-      }
+      const url = await uploadAdminImage(file, "rimal_storefront");
+      setSettings((prev) => ({ ...prev, bannerUrl: url }));
+      toast.success("Banner image uploaded!");
     } catch (err: any) {
       toast.error(err.message || "Upload failed");
     } finally {

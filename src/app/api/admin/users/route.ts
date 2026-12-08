@@ -95,7 +95,7 @@ export async function PUT(req: Request) {
       id,
       updateFields,
       { new: true }
-    );
+    ).select("-password -emailChangeOTP -newEmail -emailChangeOTPExpires");
 
     if (!updatedUser) {
       return NextResponse.json({ message: "User not found" }, { status: 404 });

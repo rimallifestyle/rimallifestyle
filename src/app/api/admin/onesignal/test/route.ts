@@ -1,23 +1,11 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
-import User from "@/models/User";
-
-async function checkAdmin() {
-  const session = await getServerSession(authOptions);
-  if (!session || !session.user?.email) return false;
-  await connectToDatabase();
-  const cleanEmail = session.user.email.trim();
-  const user = await User.findOne({
-    email: { $regex: new RegExp(`^${cleanEmail.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&")}$`, "i") }
-  });
-  return user?.role?.toLowerCase() === "admin";
-}
+import Setting from "@/models/Setting";
+import { requireAdmin } from "@/lib/security";
 
 export async function POST(req: Request) {
   try {
-    const isAdmin = await checkAdmin();
+    const { isAdmin } = await requireAdmin();
     if (!isAdmin) {
       return NextResponse.json({ message: "Forbidden: Admins only" }, { status: 403 });
     }
@@ -34,7 +22,13 @@ export async function POST(req: Request) {
 
     // Call OneSignal API to verify app credentials
     const cleanAppId = String(appId).trim();
-    const cleanApiKey = String(apiKey).trim();
+    const rawKey = String(apiKey).trim();
+    let cleanApiKey = rawKey;
+    if (rawKey.includes("****")) {
+      await connectToDatabase();
+      const setting = await Setting.findOne({ key: "onesignal_settings" }).lean();
+      cleanApiKey = String((setting as any)?.value?.apiKey || "").trim();
+    }
 
     const response = await fetch(`https://onesignal.com/api/v1/apps/${cleanAppId}`, {
       headers: {
@@ -57,10 +51,9 @@ export async function POST(req: Request) {
       appName: data.name,
       subscribers: data.players || 0
     });
-  } catch (error: any) {
-    console.error("Test OneSignal Error:", error);
+  } catch {
     return NextResponse.json(
-      { message: error.message || "Failed to test OneSignal connection" },
+      { message: "Failed to test OneSignal connection" },
       { status: 500 }
     );
   }

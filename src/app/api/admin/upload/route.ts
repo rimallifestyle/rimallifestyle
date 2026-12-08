@@ -17,6 +17,43 @@ const ALLOWED_IMAGE_TYPES = new Set([
 ]);
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10MB
 
+export async function GET(req: Request) {
+  try {
+    const { isAdmin } = await requireAdmin();
+    if (!isAdmin) {
+      return NextResponse.json({ error: "Forbidden: Admins only" }, { status: 403 });
+    }
+
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+
+    if (!cloudName || !apiKey || !apiSecret) {
+      return NextResponse.json({ error: "Cloudinary credentials are not configured" }, { status: 500 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const rawFolder = searchParams.get("folder") || "rimal_store/appearance";
+    const safeFolder = rawFolder.replace(/[^a-zA-Z0-9/_-]/g, "").slice(0, 80) || "rimal_store/appearance";
+    const timestamp = Math.round(Date.now() / 1000);
+
+    const signature = cloudinary.utils.api_sign_request(
+      { folder: safeFolder, timestamp },
+      apiSecret
+    );
+
+    return NextResponse.json({
+      signature,
+      timestamp,
+      folder: safeFolder,
+      cloudName,
+      apiKey,
+    });
+  } catch {
+    return NextResponse.json({ error: "Failed to sign upload request" }, { status: 500 });
+  }
+}
+
 export async function POST(req: Request) {
   try {
     const { isAdmin } = await requireAdmin();

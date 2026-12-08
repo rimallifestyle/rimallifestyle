@@ -65,7 +65,19 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       product.subCategory = effectiveSub ? effectiveSub.name : (product.subCategory || undefined);
       product.parentCategory = effectiveParent ? effectiveParent.name : (product.parentCategory || undefined);
     } catch {}
-    
+
+    // Mask exact warehouse inventory numbers while preserving availability flags for UI
+    const rawQty = Number((product as any).stockQuantity ?? 0);
+    (product as any).stockStatus = rawQty > 0 ? "instock" : "outofstock";
+    delete (product as any).stockQuantity;
+    if ((product as any).variantStocks && typeof (product as any).variantStocks === "object") {
+      const maskedVariants: Record<string, number> = {};
+      for (const [k, v] of Object.entries((product as any).variantStocks)) {
+        maskedVariants[k] = Number(v) > 0 ? 25 : 0;
+      }
+      (product as any).variantStocks = maskedVariants;
+    }
+
     return NextResponse.json(product);
   } catch {
     return NextResponse.json({ message: "Internal Server Error" }, { status: 500 });

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCourierSettings, testSteadfastConnection, testPathaoConnection } from '@/lib/courier';
-import { requireAdmin } from '@/lib/security';
+import { requireAdmin, isSafePublicHttpsUrl } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +22,10 @@ export async function POST(req: Request) {
         ? credentials.secretKey
         : current.steadfast.secretKey;
       const baseUrl = credentials?.baseUrl || current.steadfast.baseUrl;
+
+      if (baseUrl && !isSafePublicHttpsUrl(baseUrl)) {
+        return NextResponse.json({ success: false, message: 'Invalid Steadfast Base URL.' }, { status: 400 });
+      }
 
       if (!apiKey || !secretKey) {
         return NextResponse.json({
@@ -46,6 +50,10 @@ export async function POST(req: Request) {
         ? credentials.password
         : current.pathao.password;
       const baseUrl = credentials?.baseUrl || current.pathao.baseUrl;
+
+      if (baseUrl && !isSafePublicHttpsUrl(baseUrl)) {
+        return NextResponse.json({ success: false, message: 'Invalid Pathao Base URL.' }, { status: 400 });
+      }
 
       if (!clientId || !clientSecret || !username || !password) {
         return NextResponse.json({

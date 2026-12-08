@@ -609,28 +609,25 @@ export default function CheckoutPage() {
       });
 
       const data = await response.json();
-      
+
       if (response.ok && data.success) {
         setOrderId(data.order_id);
+        setTimeout(() => {
+          setIsSubmitting(false);
+          setSuccessCart([...cart]);
+          setStep("success");
+          cart.forEach((item) => removeFromCart(item.id));
+        }, 1200);
       } else {
-        const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-        let randomCode = '';
-        for (let i = 0; i < 3; i++) { randomCode += chars.charAt(Math.floor(Math.random() * chars.length)); }
-        setOrderId(`RL${randomCode}`);
+        setIsSubmitting(false);
+        setStep("form");
+        setErrors({ submit: data?.message || "Unable to place order. Please review your cart and try again." });
       }
     } catch {
-      const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-      let randomCode = '';
-      for (let i = 0; i < 3; i++) { randomCode += chars.charAt(Math.floor(Math.random() * chars.length)); }
-      setOrderId(`RL${randomCode}`);
-    }
-
-    setTimeout(() => {
       setIsSubmitting(false);
-      setSuccessCart([...cart]);
-      setStep("success");
-      cart.forEach((item) => removeFromCart(item.id));
-    }, 1500);
+      setStep("form");
+      setErrors({ submit: "Network error while placing order. Please try again." });
+    }
   };
 
   // ─────────────────────────────────────────────────────────────
@@ -690,6 +687,12 @@ export default function CheckoutPage() {
                 <p className="text-sm text-muted-foreground">
                   Complete your order in seconds with just your Name, Mobile Number and Address.
                 </p>
+                {errors.submit && (
+                  <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+                    <span>{errors.submit}</span>
+                  </div>
+                )}
               </div>
 
               {/* Box 1: Customer Details */}

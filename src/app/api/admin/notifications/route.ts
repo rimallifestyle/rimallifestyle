@@ -143,7 +143,7 @@ export async function GET() {
     });
   } catch (error: any) {
     console.error("Error fetching admin notifications:", error);
-    return NextResponse.json({ message: "Internal Server Error", error: error.message }, { status: 500 });
+    return NextResponse.json({ message: "Internal Server Error" }, { status: 500 });
   }
 }
 
@@ -228,6 +228,6 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ message: "Invalid action." }, { status: 400 });
   } catch (error: any) {
     console.error("Error updating admin notifications:", error);
-    return NextResponse.json({ message: "Internal Server Error", error: error.message }, { status: 500 });
+    return NextResponse.json({ message: "Internal Server Error" }, { status: 500 });
   }
 }

@@ -21,6 +21,10 @@ const OTPSchema: Schema = new Schema(
       type: String,
       default: "register",
     },
+    attempts: {
+      type: Number,
+      default: 0,
+    },
     createdAt: {
       type: Date,
       default: Date.now,

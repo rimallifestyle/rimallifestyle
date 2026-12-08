@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import crypto from "crypto";
 import connectToDatabase from "@/lib/mongodb";
 import OTP from "@/models/OTP";
 import { checkRateLimit, getClientIp, escapeRegex } from "@/lib/security";
+
+const MAX_OTP_ATTEMPTS = 5;
 
 export async function POST(req: Request) {
   try {
@@ -28,28 +31,51 @@ export async function POST(req: Request) {
 
     const cleanOtp = String(otp).trim();
 
-    // Find valid OTP
-    const validOTP = await OTP.findOne({
+    // Lookup active admin login OTP by email first so we can enforce max attempts
+    const otpRecord = await OTP.findOne({
       email: { $regex: new RegExp(`^${escapeRegex(cleanEmail)}$`, "i") },
-      otp: cleanOtp,
       type: "admin_login",
-    });
+    }).sort({ createdAt: -1 });
 
-    if (!validOTP) {
+    if (!otpRecord) {
       return NextResponse.json(
         { message: "Invalid or expired verification code. Please request a new one." },
         { status: 400 }
       );
     }
 
-    // Delete used OTP
+    if (otpRecord.otp !== cleanOtp) {
+      const nextAttempts = (otpRecord.attempts || 0) + 1;
+      if (nextAttempts >= MAX_OTP_ATTEMPTS) {
+        await OTP.deleteMany({ email: otpRecord.email, type: "admin_login" });
+        return NextResponse.json(
+          { message: "Too many incorrect codes. Verification code invalidated—please request a new one." },
+          { status: 400 }
+        );
+      }
+      await OTP.updateOne({ _id: otpRecord._id }, { $set: { attempts: nextAttempts } });
+      return NextResponse.json(
+        { message: "Invalid verification code. Please try again." },
+        { status: 400 }
+      );
+    }
+
+    // Delete used OTPs and previous grants, then issue single-use 2FA grant token for NextAuth authorize()
     await OTP.deleteMany({
-      email: validOTP.email,
-      type: "admin_login",
+      email: otpRecord.email,
+      type: { $in: ["admin_login", "admin_login_grant"] },
+    });
+
+    const twoFactorToken = crypto.randomBytes(32).toString("hex");
+    await OTP.create({
+      email: otpRecord.email,
+      otp: twoFactorToken,
+      type: "admin_login_grant",
     });
 
     return NextResponse.json({
       success: true,
+      twoFactorToken,
       message: "Security code verified successfully",
     });
   } catch {

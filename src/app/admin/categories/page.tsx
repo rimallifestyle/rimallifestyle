@@ -6,6 +6,7 @@ import { ScrollReveal } from '@/components/ui/ScrollReveal'
 import { TableSkeleton } from '@/components/ui/Skeleton'
 import { cn } from '@/lib/utils'
 import { fetchWithAuth, uploadImageToWP } from '@/lib/api'
+import { uploadAdminImage } from '@/lib/client-upload'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 
@@ -75,21 +76,11 @@ export default function CategoriesPage() {
 
     setIsUploading(true)
     try {
-      const data = new FormData();
-      data.append("file", file);
-      data.append("folder", "rimal_store/categories");
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        body: data
-      });
-      const uploadData = await res.json();
-      if (!res.ok) throw new Error(uploadData.error || "Upload failed");
-      
-      setFormData(prev => ({ ...prev, thumbnail: uploadData.url }))
+      const url = await uploadAdminImage(file, "rimal_store/categories")
+      setFormData(prev => ({ ...prev, thumbnail: url }))
       toast.success('Image uploaded successfully!')
-    } catch (error) {
-      console.error('Upload failed', error)
-      toast.error('Failed to upload image')
+    } catch (error: any) {
+      toast.error(error?.message || 'Failed to upload image')
     } finally {
       setIsUploading(false)
     }

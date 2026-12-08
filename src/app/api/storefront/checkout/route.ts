@@ -42,9 +42,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Invalid checkout data", success: false }, { status: 400 });
     }
 
-    // Recompute subtotal strictly from database product prices to prevent client-side price tampering
+    // Recompute subtotal & verify stock strictly from database to prevent tampering or overselling
     let verifiedSubTotal = 0;
     const sanitizedCart: any[] = [];
+    const stockAdjustments: Array<{
+      productId: string;
+      variantKey?: string;
+      qty: number;
+    }> = [];
 
     for (const item of cart) {
       const qty = Math.max(1, Math.min(100, parseInt(String(item?.quantity || 1), 10) || 1));
@@ -56,11 +61,11 @@ export async function POST(req: Request) {
       if (rawPid) {
         if (mongoose.Types.ObjectId.isValid(rawPid)) {
           dbProd = await Product.findOne({ _id: rawPid, status: "published" })
-            .select("_id name slug regularPrice salePrice image")
+            .select("_id name slug regularPrice salePrice image stockQuantity variantStocks")
             .lean();
         } else {
           dbProd = await Product.findOne({ slug: rawPid, status: "published" })
-            .select("_id name slug regularPrice salePrice image")
+            .select("_id name slug regularPrice salePrice image stockQuantity variantStocks")
             .lean();
         }
       }
@@ -72,6 +77,43 @@ export async function POST(req: Request) {
         );
       }
 
+      const cleanSize = String(item?.size || "M").slice(0, 40).trim();
+      const variantStocks =
+        dbProd.variantStocks && typeof dbProd.variantStocks === "object"
+          ? dbProd.variantStocks
+          : null;
+      let matchedVariantKey: string | undefined;
+      if (variantStocks) {
+        const keys = Object.keys(variantStocks);
+        matchedVariantKey = keys.find(
+          (k) => k === cleanSize || k.toLowerCase() === cleanSize.toLowerCase()
+        );
+      }
+
+      if (matchedVariantKey !== undefined) {
+        const available = Number(variantStocks[matchedVariantKey] ?? 0);
+        if (available < qty) {
+          return NextResponse.json(
+            {
+              message: `"${dbProd.name}" (${matchedVariantKey}) is out of stock or has insufficient quantity.`,
+              success: false,
+            },
+            { status: 400 }
+          );
+        }
+      } else {
+        const available = Number(dbProd.stockQuantity ?? 0);
+        if (available < qty) {
+          return NextResponse.json(
+            {
+              message: `"${dbProd.name}" is currently out of stock or has insufficient quantity.`,
+              success: false,
+            },
+            { status: 400 }
+          );
+        }
+      }
+
       const reg = Number(dbProd.regularPrice) || 0;
       const sale =
         dbProd.salePrice !== undefined && dbProd.salePrice !== null && dbProd.salePrice !== ""
@@ -80,27 +122,64 @@ export async function POST(req: Request) {
       const unitPrice = sale !== undefined && sale > 0 && sale < reg ? sale : reg;
 
       verifiedSubTotal += unitPrice * qty;
+      stockAdjustments.push({
+        productId: dbProd._id.toString(),
+        variantKey:
+          matchedVariantKey && !matchedVariantKey.includes(".") && !matchedVariantKey.startsWith("$")
+            ? matchedVariantKey
+            : undefined,
+        qty,
+      });
 
       sanitizedCart.push({
         id: String(item?.id || dbProd._id.toString()),
-        size: String(item?.size || "M").slice(0, 40),
+        size: cleanSize || "M",
         quantity: qty,
         product: {
           id: dbProd._id.toString(),
           slug: dbProd.slug,
           name: dbProd.name,
           price: unitPrice,
-          image: item?.product?.image || dbProd.image || "",
+          image: dbProd.image || (typeof item?.product?.image === "string" ? item.product.image : ""),
         },
       });
     }
 
-    const parsedShipping = Number(shippingFee);
-    const verifiedShippingFee =
-      Number.isFinite(parsedShipping) && parsedShipping >= 0 && parsedShipping <= 10000
-        ? parsedShipping
-        : 0;
+    // Compute shipping fee strictly server-side from shippingArea to prevent fee tampering
+    const shippingArea = String(formData.shippingArea || "outside_dhaka").trim();
+    const verifiedShippingFee = shippingArea === "inside_dhaka" ? 60 : 120;
     const total = verifiedSubTotal + verifiedShippingFee;
+
+    // Atomically reserve/decrement stock before saving the order; rollback on conflict
+    const reserved: typeof stockAdjustments = [];
+    for (const adj of stockAdjustments) {
+      const filter: Record<string, any> = {
+        _id: adj.productId,
+        stockQuantity: { $gte: adj.qty },
+      };
+      const inc: Record<string, number> = { stockQuantity: -adj.qty };
+      if (adj.variantKey) {
+        const varPath = `variantStocks.${adj.variantKey}`;
+        filter[varPath] = { $gte: adj.qty };
+        inc[varPath] = -adj.qty;
+        // Allow variant-only products whose top-level stockQuantity wasn't summed
+        delete filter.stockQuantity;
+      }
+
+      const updated = await Product.updateOne(filter, { $inc: inc });
+      if (!updated || updated.modifiedCount === 0) {
+        for (const r of reserved) {
+          const rollbackInc: Record<string, number> = { stockQuantity: r.qty };
+          if (r.variantKey) rollbackInc[`variantStocks.${r.variantKey}`] = r.qty;
+          await Product.updateOne({ _id: r.productId }, { $inc: rollbackInc }).catch(() => {});
+        }
+        return NextResponse.json(
+          { message: "One or more items just went out of stock. Please refresh your cart.", success: false },
+          { status: 400 }
+        );
+      }
+      reserved.push(adj);
+    }
 
     // Generate cryptographically random unique order ID: RL + 3 alphanumeric chars
     const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";

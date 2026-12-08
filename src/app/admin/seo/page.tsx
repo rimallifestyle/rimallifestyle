@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { uploadAdminImage } from "@/lib/client-upload";
 
 interface SeoFormState {
   metaTitle: string;
@@ -165,21 +166,11 @@ export default function SeoSettingsPage() {
     const toastId = toast.loading("Uploading social share banner...");
 
     try {
-      const data = new FormData();
-      data.append("file", file);
-      data.append("folder", "rimal_store/seo");
-
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: data,
-      });
-
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Upload failed");
+      const url = await uploadAdminImage(file, "rimal_store/seo");
 
       setFormData((prev) => ({
         ...prev,
-        ogImage: json.url,
+        ogImage: url,
       }));
 
       toast.success("Social sharing banner uploaded!", { id: toastId });
