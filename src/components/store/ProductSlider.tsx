@@ -29,6 +29,8 @@ export function ProductSlider({
   variant = "default",
   isLoading = false,
   hideHeader = false,
+  compact = false,
+  desktopPerView = 5,
 }: {
   eyebrow?: string;
   title?: string;
@@ -38,6 +40,8 @@ export function ProductSlider({
   variant?: Variant;
   isLoading?: boolean;
   hideHeader?: boolean;
+  compact?: boolean;
+  desktopPerView?: 3 | 4 | 5;
 }) {
   const [emblaRef, embla] = useEmblaCarousel({ align: "start", loop: false });
   const [canPrev, setCanPrev] = useState(false);
@@ -87,17 +91,28 @@ export function ProductSlider({
     };
     embla.on("select", update);
     embla.on("reInit", update);
+    embla.reInit();
     update();
-  }, [embla]);
+    return () => {
+      embla.off("select", update);
+      embla.off("reInit", update);
+    };
+  }, [embla, products.length, isLoading]);
 
   const displayedProducts = products.slice(0, maxProducts);
+  const slideBasisClass =
+    desktopPerView === 3
+      ? "min-w-0 flex-[0_0_78%] sm:flex-[0_0_48%] md:flex-[0_0_32%]"
+      : desktopPerView === 4
+      ? "min-w-0 flex-[0_0_76%] sm:flex-[0_0_48%] md:flex-[0_0_31.8%] lg:flex-[0_0_23.8%]"
+      : "min-w-0 flex-[0_0_75%] sm:flex-[0_0_45%] md:flex-[0_0_30%] lg:flex-[0_0_23%] xl:flex-[0_0_19%]";
 
   return (
     <section 
       id={id} 
       className="border-t border-border/40 bg-background py-3 sm:py-4 md:py-6 relative select-none"
     >
-      <div className="w-full px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 relative group/slider">
+      <div className={`w-full relative group/slider ${compact ? "px-4 sm:px-0" : "px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16"}`}>
         {!hideHeader && (
           <div className="mb-4 sm:mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -159,12 +174,12 @@ export function ProductSlider({
         )}
 
         <div ref={emblaRef} className="-mx-2 sm:-mx-3 overflow-hidden px-2 sm:px-3 py-1 transform-gpu">
-          <div className="flex gap-3 sm:gap-4 md:gap-5 will-change-transform">
+          <div className="flex gap-4 sm:gap-5 will-change-transform">
             {isLoading
-              ? Array.from({ length: 5 }).map((_, i) => (
+              ? Array.from({ length: desktopPerView === 3 ? 3 : 5 }).map((_, i) => (
                   <div
                     key={i}
-                    className="min-w-0 flex-[0_0_75%] sm:flex-[0_0_45%] md:flex-[0_0_30%] lg:flex-[0_0_23%] xl:flex-[0_0_19%] relative z-10"
+                    className={`${slideBasisClass} relative z-10`}
                   >
                     <ProductCardSkeleton variant={variant} />
                   </div>
@@ -172,10 +187,7 @@ export function ProductSlider({
               : displayedProducts.map((p) => (
                   <div
                     key={p.id}
-                    className="min-w-0 flex-[0_0_75%] sm:flex-[0_0_45%] md:flex-[0_0_30%] lg:flex-[0_0_23%] xl:flex-[0_0_19%] relative z-10 animate-in fade-in zoom-in-95 duration-500"
-                    onClick={(e) => {
-                      if (false) e.preventDefault();
-                    }}
+                    className={`${slideBasisClass} relative z-10 animate-in fade-in zoom-in-95 duration-500`}
                   >
                     {renderCard(p, variant)}
                   </div>

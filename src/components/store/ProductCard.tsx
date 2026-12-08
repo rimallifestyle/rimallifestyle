@@ -142,11 +142,11 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="flex flex-1 items-start justify-between gap-3 pt-4">
         <div className="min-w-0">
           <Link href={`/product/${product.slug || product.id}`}>
-            <h3 className="font-display text-lg leading-snug transition group-hover:text-gold">
+            <h3 className="font-display text-base sm:text-lg leading-snug line-clamp-2 transition group-hover:text-gold">
               {product.name}
             </h3>
           </Link>
-          <p className="mt-0.5 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          <p className="mt-1 text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-muted-foreground truncate">
             {formatCategoryBadge(product)}
           </p>
         </div>
@@ -184,8 +184,8 @@ export function ProductCard({ product }: { product: Product }) {
             </span>
           </div>
         ) : (
-          <span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground/60">
-            {formatCategoryBadge(product)}
+          <span className={`text-[10px] uppercase tracking-[0.15em] ${isOutOfStock ? "text-red-400/80" : "text-muted-foreground/60"}`}>
+            {isOutOfStock ? "Out of Stock" : "View Details →"}
           </span>
         )}
       </div>

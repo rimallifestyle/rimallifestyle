@@ -19,6 +19,13 @@ export default function ProductsPage() {
   const [productToDelete, setProductToDelete] = useState<any>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [copiedId, setCopiedId] = useState<number | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all')
+  const [stockFilter, setStockFilter] = useState<'all' | 'instock' | 'outofstock'>('all')
+  const [categoryFilter, setCategoryFilter] = useState<string>('all')
+  const [showFilters, setShowFilters] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 10
 
   useEffect(() => {
     async function loadData() {
@@ -101,7 +108,69 @@ export default function ProductsPage() {
   };
 
   if (isLoading) {
-    return (
+    const resolveCategoryName = (catVal: any) => {
+    if (!catVal) return 'Uncategorized'
+    return categories.find(c => c._id === catVal || c.id === catVal)?.name || catVal
+  }
+
+  const getSafeThumb = (url?: string) => {
+    if (!url || typeof url !== 'string') return ''
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(url.trim())) return ''
+    return url
+  }
+
+  const filteredProducts = products.filter((p) => {
+    const q = searchQuery.trim().toLowerCase()
+    if (q) {
+      const catName = String(resolveCategoryName(p.category)).toLowerCase()
+      const matchesQuery =
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.sku || '').toLowerCase().includes(q) ||
+        (p._id || '').toLowerCase().includes(q) ||
+        catName.includes(q)
+      if (!matchesQuery) return false
+    }
+
+    const effectiveStatus = p.status === 'draft' ? 'draft' : 'published'
+    if (statusFilter !== 'all' && effectiveStatus !== statusFilter) return false
+
+    const qty = Number(p.stockQuantity ?? 0)
+    if (stockFilter === 'instock' && qty <= 0) return false
+    if (stockFilter === 'outofstock' && qty > 0) return false
+
+    if (categoryFilter !== 'all') {
+      const pCat = p.category || ''
+      const pParent = p.parentCategory || ''
+      const pSub = p.subCategory || ''
+      if (pCat !== categoryFilter && pParent !== categoryFilter && pSub !== categoryFilter) {
+        return false
+      }
+    }
+
+    return true
+  })
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage))
+  const safePage = Math.min(currentPage, totalPages)
+  const startIndex = filteredProducts.length === 0 ? 0 : (safePage - 1) * itemsPerPage
+  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + itemsPerPage)
+  const endIndex = Math.min(startIndex + itemsPerPage, filteredProducts.length)
+
+  const getPageNumbers = (): Array<number | '...'> => {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1)
+    }
+    const pages: Array<number | '...'> = [1]
+    if (safePage > 3) pages.push('...')
+    const start = Math.max(2, safePage - 1)
+    const end = Math.min(totalPages - 1, safePage + 1)
+    for (let i = start; i <= end; i++) pages.push(i)
+    if (safePage < totalPages - 2) pages.push('...')
+    pages.push(totalPages)
+    return pages
+  }
+
+  return (
       <div className="flex flex-col gap-6 pt-4 pb-6">
         <div className="mb-2 space-y-2">
           <div className="h-8 w-48 rounded-md bg-white/10 animate-pulse" />
@@ -116,6 +185,68 @@ export default function ProductsPage() {
         <TableSkeleton />
       </div>
     )
+  }
+
+  const resolveCategoryName = (catVal: any) => {
+    if (!catVal) return 'Uncategorized'
+    return categories.find(c => c._id === catVal || c.id === catVal)?.name || catVal
+  }
+
+  const getSafeThumb = (url?: string) => {
+    if (!url || typeof url !== 'string') return ''
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(url.trim())) return ''
+    return url
+  }
+
+  const filteredProducts = products.filter((p) => {
+    const q = searchQuery.trim().toLowerCase()
+    if (q) {
+      const catName = String(resolveCategoryName(p.category)).toLowerCase()
+      const matchesQuery =
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.sku || '').toLowerCase().includes(q) ||
+        (p._id || '').toLowerCase().includes(q) ||
+        catName.includes(q)
+      if (!matchesQuery) return false
+    }
+
+    const effectiveStatus = p.status === 'draft' ? 'draft' : 'published'
+    if (statusFilter !== 'all' && effectiveStatus !== statusFilter) return false
+
+    const qty = Number(p.stockQuantity ?? 0)
+    if (stockFilter === 'instock' && qty <= 0) return false
+    if (stockFilter === 'outofstock' && qty > 0) return false
+
+    if (categoryFilter !== 'all') {
+      const pCat = p.category || ''
+      const pParent = p.parentCategory || ''
+      const pSub = p.subCategory || ''
+      if (pCat !== categoryFilter && pParent !== categoryFilter && pSub !== categoryFilter) {
+        return false
+      }
+    }
+
+    return true
+  })
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage))
+  const safePage = Math.min(currentPage, totalPages)
+  const startIndex = filteredProducts.length === 0 ? 0 : (safePage - 1) * itemsPerPage
+  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + itemsPerPage)
+  const endIndex = Math.min(startIndex + itemsPerPage, filteredProducts.length)
+
+  const getPageNumbers = (): Array<number | '...'> => {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1)
+    }
+    const pages: Array<number | '...'> = [1]
+    if (safePage > 3) pages.push('...')
+    const start = Math.max(2, safePage - 1)
+    const end = Math.min(totalPages - 1, safePage + 1)
+    for (let i = start; i <= end; i++) pages.push(i)
+    if (safePage < totalPages - 2) pages.push('...')
+    pages.push(totalPages)
+    return pages
   }
 
   return (
@@ -213,16 +344,80 @@ export default function ProductsPage() {
               <Search className="w-4 h-4 text-white/50 absolute left-3 top-1/2 -translate-y-1/2 group-focus-within:text-white transition-colors" />
               <input 
                 type="text" 
+                value={searchQuery}
+                onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                 placeholder="Search products..." 
                 className="w-full sm:w-64 h-10 pl-10 pr-4 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-white/20 focus:bg-white/10 transition-all"
               />
             </div>
-            <button className="flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-white/5 border border-white/10 text-sm text-white hover:bg-white/10 transition-colors">
+            <button 
+              type="button"
+              onClick={() => setShowFilters(prev => !prev)}
+              className={cn(
+                "flex items-center justify-center gap-2 h-10 px-4 rounded-xl border text-sm transition-colors cursor-pointer",
+                showFilters || statusFilter !== 'all' || stockFilter !== 'all' || categoryFilter !== 'all'
+                  ? "bg-[#550000] border-[#7A1111] text-white"
+                  : "bg-white/5 border-white/10 text-white hover:bg-white/10"
+              )}
+            >
               <Filter className="w-4 h-4" />
               Filters
             </button>
           </div>
         </div>
+
+        {showFilters && (
+          <div className="flex flex-wrap items-center gap-3 mb-6 p-4 rounded-2xl bg-white/5 border border-white/10">
+            <select
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value as any); setCurrentPage(1); }}
+              className="h-9 px-3 rounded-xl bg-[#1a0505] border border-white/10 text-xs text-white focus:outline-none"
+            >
+              <option value="all">All Status</option>
+              <option value="published">Published</option>
+              <option value="draft">Draft</option>
+            </select>
+
+            <select
+              value={stockFilter}
+              onChange={(e) => { setStockFilter(e.target.value as any); setCurrentPage(1); }}
+              className="h-9 px-3 rounded-xl bg-[#1a0505] border border-white/10 text-xs text-white focus:outline-none"
+            >
+              <option value="all">All Stock</option>
+              <option value="instock">In Stock</option>
+              <option value="outofstock">Out of Stock</option>
+            </select>
+
+            <select
+              value={categoryFilter}
+              onChange={(e) => { setCategoryFilter(e.target.value); setCurrentPage(1); }}
+              className="h-9 px-3 rounded-xl bg-[#1a0505] border border-white/10 text-xs text-white focus:outline-none"
+            >
+              <option value="all">All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat._id || cat.id} value={cat._id || cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+
+            {(statusFilter !== 'all' || stockFilter !== 'all' || categoryFilter !== 'all' || searchQuery) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('all');
+                  setStockFilter('all');
+                  setCategoryFilter('all');
+                  setSearchQuery('');
+                  setCurrentPage(1);
+                }}
+                className="h-9 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white/80 transition-colors cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="w-full overflow-x-auto custom-scrollbar">
           <table className="w-full text-left min-w-[900px] border-separate" style={{ borderSpacing: '0 4px' }}>
@@ -238,13 +433,22 @@ export default function ProductsPage() {
               </tr>
             </thead>
             <tbody>
-              {products.map((product) => (
+              {paginatedProducts.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-sm text-white/50">
+                    No products match your search or filters.
+                  </td>
+                </tr>
+              ) : (
+                paginatedProducts.map((product) => {
+                  const thumbUrl = getSafeThumb(product.thumbnail || product.image);
+                  return (
                 <tr key={product._id} className="group cursor-pointer">
                   <td className="py-3 pl-4 rounded-l-2xl bg-transparent group-hover:bg-white/5 transition-colors border-b border-white/5 group-hover:border-transparent">
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 rounded-xl overflow-hidden bg-white/10 flex-shrink-0">
-                        {product.thumbnail || product.image ? (
-                          <img src={product.thumbnail || product.image} alt={product.name} className="w-full h-full object-cover" />
+                        {thumbUrl ? (
+                          <img src={thumbUrl} alt={product.name} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
                             <Package className="w-6 h-6 text-white/30" />
@@ -344,21 +548,54 @@ export default function ProductsPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
         
         {/* Pagination */}
-        <div className="flex items-center justify-between mt-6 pt-4 border-t border-white/10">
-          <p className="text-xs text-white/50">Showing 1 to {products.length} of {products.length} products</p>
-          <div className="flex gap-1">
-            <button className="px-3 py-1 rounded-md bg-white/5 text-white/50 hover:bg-white/10 text-sm">Prev</button>
-            <button className="px-3 py-1 rounded-md bg-[#550000] text-white text-sm">1</button>
-            <button className="px-3 py-1 rounded-md bg-white/5 text-white/70 hover:bg-white/10 text-sm">2</button>
-            <button className="px-3 py-1 rounded-md bg-white/5 text-white/70 hover:bg-white/10 text-sm">3</button>
-            <span className="px-2 text-white/50">...</span>
-            <button className="px-3 py-1 rounded-md bg-white/5 text-white/50 hover:bg-white/10 text-sm">Next</button>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-6 pt-4 border-t border-white/10">
+          <p className="text-xs text-white/50">
+            Showing {filteredProducts.length === 0 ? 0 : startIndex + 1} to {endIndex} of {filteredProducts.length} products
+          </p>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={safePage <= 1}
+              className="px-3 py-1 rounded-md bg-white/5 text-white/70 hover:bg-white/10 text-sm disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            >
+              Prev
+            </button>
+            {getPageNumbers().map((pg, idx) =>
+              pg === '...' ? (
+                <span key={`dots-${idx}`} className="px-2 text-white/50">...</span>
+              ) : (
+                <button
+                  key={pg}
+                  type="button"
+                  onClick={() => setCurrentPage(pg)}
+                  className={cn(
+                    "px-3 py-1 rounded-md text-sm cursor-pointer transition-colors",
+                    safePage === pg
+                      ? "bg-[#550000] text-white font-medium"
+                      : "bg-white/5 text-white/70 hover:bg-white/10"
+                  )}
+                >
+                  {pg}
+                </button>
+              )
+            )}
+            <button
+              type="button"
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={safePage >= totalPages}
+              className="px-3 py-1 rounded-md bg-white/5 text-white/70 hover:bg-white/10 text-sm disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            >
+              Next
+            </button>
           </div>
         </div>
         </div>
@@ -370,7 +607,7 @@ export default function ProductsPage() {
           <div className="bg-[#1a1a1a] border border-white/10 rounded-2xl p-6 w-full max-w-md shadow-2xl shadow-black/50 animate-in zoom-in-95 duration-200">
             <h3 className="text-xl font-bold text-white mb-2">Delete Product</h3>
             <p className="text-white/70 mb-6">
-              Are you sure you want to delete <span className="text-white font-semibold">{productToDelete.title?.rendered}</span>? This action cannot be undone.
+              Are you sure you want to delete <span className="text-white font-semibold">{productToDelete.name || productToDelete.title?.rendered || 'this product'}</span>? This action cannot be undone.
             </p>
             <div className="flex justify-end gap-3">
               <button 

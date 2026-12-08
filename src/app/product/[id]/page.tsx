@@ -507,9 +507,9 @@ export default function ProductPage() {
 
   const relatedSource = allDynamicProducts || [];
   
-  const related = (isProductsLoading ? Array.from({ length: 4 }) : relatedSource
+  const related = (isProductsLoading ? Array.from({ length: 3 }) : relatedSource
     .filter((p) => p.category === product.category && p.id !== product.id)
-    .slice(0, 10)) as any[];
+    .slice(0, 6)) as any[];
   const tabs = [
     { id: "details", label: "Details" },
   ];
@@ -1229,8 +1229,14 @@ export default function ProductPage() {
 
         {/* Related Products */}
         {(related.length > 0 || isProductsLoading) && (
-          <div className="-mx-4 sm:mx-0">
-            <ProductSlider title="You May Also Like" products={related} isLoading={isProductsLoading} />
+          <div className="mt-4">
+            <ProductSlider
+              title="You May Also Like"
+              products={related}
+              isLoading={isProductsLoading}
+              compact
+              desktopPerView={3}
+            />
           </div>
         )}
       </main>
