@@ -8,6 +8,7 @@ import { CartSidebar } from "@/components/store/CartSidebar";
 import { SearchOverlay } from "@/components/store/SearchOverlay";
 import { MobileNav } from "@/components/store/MobileNav";
 import { FloatingSupport } from "@/components/store/FloatingSupport";
+import { AddToCartBagAnimation } from "@/components/store/AddToCartBagAnimation";
 
 export function GlobalModals() {
   const pathname = usePathname();
@@ -42,6 +43,7 @@ export function GlobalModals() {
       <SearchOverlay />
       <MobileNav />
       <FloatingSupport />
+      <AddToCartBagAnimation />
     </>
   );
 }

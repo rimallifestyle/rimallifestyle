@@ -9,6 +9,14 @@ export interface CartItem {
   size: string;
 }
 
+export interface BagAnimationPayload {
+  key: number;
+  product: Product;
+  size?: string;
+  quantity: number;
+  openCartAfter?: boolean;
+}
+
 interface UserProfile {
   size: string | null;
   address: string | null;
@@ -34,11 +42,20 @@ interface UserContextType {
   isSearchOpen: boolean;
   setIsSearchOpen: (val: boolean) => void;
   cart: CartItem[];
-  addToCart: (product: Product, size?: string, quantity?: number) => void;
+  addToCart: (
+    product: Product,
+    size?: string,
+    quantity?: number,
+    options?: { animateBag?: boolean; openCartAfter?: boolean }
+  ) => void;
   removeFromCart: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   wishlist: number[];
   toggleWishlist: (productId: number) => Promise<void>;
+  bagAnimation: BagAnimationPayload | null;
+  clearBagAnimation: () => void;
+  cartPulseKey: number;
+  triggerCartPulse: () => void;
 }
 
 const UserSyncContext = createContext<UserContextType | undefined>(undefined);
@@ -53,6 +70,8 @@ export function UserSyncProvider({ children }: { children: ReactNode }) {
   const [userProfile, setUserProfile] = useState<UserProfile>({ size: null, address: null, name: null, email: null, phone: null, avatar: null, role: null });
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<number[]>([]);
+  const [bagAnimation, setBagAnimation] = useState<BagAnimationPayload | null>(null);
+  const [cartPulseKey, setCartPulseKey] = useState(0);
 
   // Sync NextAuth session with local state
   useEffect(() => {
@@ -117,7 +136,12 @@ export function UserSyncProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("rimal_cart", JSON.stringify(newCart));
   };
 
-  const addToCart = (product: Product, size: string = "M", quantity: number = 1) => {
+  const addToCart = (
+    product: Product,
+    size: string = "M",
+    quantity: number = 1,
+    options?: { animateBag?: boolean; openCartAfter?: boolean }
+  ) => {
     const cartItemId = `${product.id}-${size}`;
     const newCart = [...cart];
     const existingIndex = newCart.findIndex((item) => item.id === cartItemId);
@@ -128,7 +152,21 @@ export function UserSyncProvider({ children }: { children: ReactNode }) {
       newCart.push({ id: cartItemId, product, size, quantity });
     }
     saveCart(newCart);
+
+    const shouldAnimate = options?.animateBag !== false;
+    if (shouldAnimate) {
+      setBagAnimation({
+        key: Date.now(),
+        product,
+        size,
+        quantity,
+        openCartAfter: options?.openCartAfter !== false,
+      });
+    }
   };
+
+  const clearBagAnimation = () => setBagAnimation(null);
+  const triggerCartPulse = () => setCartPulseKey((prev) => prev + 1);
 
   const removeFromCart = (id: string) => {
     saveCart(cart.filter((item) => item.id !== id));
@@ -199,6 +237,10 @@ export function UserSyncProvider({ children }: { children: ReactNode }) {
         updateQuantity,
         wishlist,
         toggleWishlist,
+        bagAnimation,
+        clearBagAnimation,
+        cartPulseKey,
+        triggerCartPulse,
       }}
     >
       {children}

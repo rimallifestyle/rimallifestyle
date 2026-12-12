@@ -19,7 +19,7 @@ export default function CartPage() {
   const finalPayment = subTotal + estDelivery + taxes - discount;
 
   const handleDuplicate = (item: (typeof cart)[0]) => {
-    addToCart(item.product, item.size, item.quantity);
+    addToCart(item.product, item.size, item.quantity, { animateBag: false, openCartAfter: false });
   };
 
   const handleClearCart = () => {

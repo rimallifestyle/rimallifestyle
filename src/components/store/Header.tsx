@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Menu, Search, ShoppingCart, Heart, User, X, ChevronRight, ChevronDown } from "lucide-react";
+import { motion } from "framer-motion";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { useUserSync } from "@/context/UserSync";
 import Link from "next/link";
@@ -57,7 +58,7 @@ const formatNavLinks = (links: any[]): NavItemType[] => {
 
 export function Header() {
   const [open, setOpen] = useState(false);
-  const { setShowAuthModal, isLoggedIn, setIsCartOpen, setIsSearchOpen, cart, userProfile, authStatus } = useUserSync();
+  const { setShowAuthModal, isLoggedIn, setIsCartOpen, setIsSearchOpen, cart, userProfile, authStatus, cartPulseKey } = useUserSync();
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [navItems, setNavItems] = useState<NavItemType[]>(DEFAULT_NAV);
   const [siteIdentity, setSiteIdentity] = useState<{ logoUrl?: string, storeName?: string }>({});
@@ -417,18 +418,23 @@ export function Header() {
           >
             <Search className="h-5 w-5" />
           </button>
-          <button
+          <motion.button
+            key={cartPulseKey}
+            data-cart-target="true"
             onClick={() => setIsCartOpen(true)}
             aria-label="Cart"
+            initial={cartPulseKey > 0 ? { scale: 1 } : false}
+            animate={cartPulseKey > 0 ? { scale: [1, 1.35, 0.92, 1.08, 1] } : undefined}
+            transition={{ duration: 0.42, ease: "easeOut" }}
             className="group relative p-2 text-foreground/90 transition hover:text-gold"
           >
             <ShoppingCart strokeWidth={2} className="h-5 w-5" />
             {cartCount > 0 && (
-              <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-gold text-[10px] font-bold text-background">
+              <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-gold text-[10px] font-bold text-background shadow-[0_0_10px_rgba(212,175,55,0.5)]">
                 {cartCount}
               </span>
             )}
-          </button>
+          </motion.button>
         </div>
       </div>
     </header>

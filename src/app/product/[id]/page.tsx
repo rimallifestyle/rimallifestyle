@@ -53,7 +53,7 @@ import {
 export default function ProductPage() {
   const router = useRouter();
   const { id } = useParams() as { id: string };
-  const { userProfile, isLoggedIn, setShowAuthModal, addToCart, setIsCartOpen } = useUserSync();
+  const { userProfile, isLoggedIn, setShowAuthModal, addToCart } = useUserSync();
   const { data: product, isLoading } = useProduct(id);
   const { data: allDynamicProducts, isLoading: isProductsLoading } = useProducts();
 
@@ -419,18 +419,24 @@ export default function ProductPage() {
   const handleAddToCart = () => {
     if (!product || isOutOfStock) return;
     setIsAdding(true);
+    setIsMobileDrawerOpen(false);
+    const variationString = Object.values(selectedOptions).join(' / ');
+    addToCart(product, variationString || undefined, quantity, {
+      animateBag: true,
+      openCartAfter: true,
+    });
     setTimeout(() => {
-      const variationString = Object.values(selectedOptions).join(' / ');
-      addToCart(product, variationString || undefined, quantity);
       setIsAdding(false);
-      setIsCartOpen(true);
-    }, 400);
+    }, 350);
   };
 
   const handleBuyNow = () => {
     if (!product || isOutOfStock) return;
     const variationString = Object.values(selectedOptions).join(' / ');
-    addToCart(product, variationString || undefined, quantity);
+    addToCart(product, variationString || undefined, quantity, {
+      animateBag: false,
+      openCartAfter: false,
+    });
     router.push("/checkout");
   };
 

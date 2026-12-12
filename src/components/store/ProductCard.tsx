@@ -87,11 +87,10 @@ export function ProductCard({ product }: { product: Product }) {
     e.stopPropagation();
     if (isOutOfStock) return;
     setIsAdding(true);
+    addToCart(product, "M", 1, { animateBag: true, openCartAfter: true });
     setTimeout(() => {
-      addToCart(product, "M", 1);
       setIsAdding(false);
-      setIsCartOpen(true);
-    }, 500); // simulate network/spin
+    }, 350);
   };
 
   const navigateToProduct = () => {
@@ -214,11 +213,10 @@ export function ProductCardOverlay({ product }: { product: Product }) {
     e.stopPropagation();
     if (isOutOfStock) return;
     setIsAdding(true);
+    addToCart(product, "M", 1, { animateBag: true, openCartAfter: true });
     setTimeout(() => {
-      addToCart(product, "M", 1);
       setIsAdding(false);
-      setIsCartOpen(true);
-    }, 500);
+    }, 350);
   };
 
   const navigateToProduct = () => {
@@ -406,11 +404,10 @@ export function ProductCardDetailed({ product }: { product: Product }) {
     e.stopPropagation();
     if (isOutOfStock) return;
     setIsAdding(true);
+    addToCart(product, "M", 1, { animateBag: true, openCartAfter: true });
     setTimeout(() => {
-      addToCart(product, "M", 1);
       setIsAdding(false);
-      setIsCartOpen(true);
-    }, 500);
+    }, 350);
   };
 
   const navigateToProduct = () => {
