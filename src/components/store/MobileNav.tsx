@@ -78,12 +78,12 @@ export function MobileNav() {
       aria-label="Mobile Navigation"
       className="fixed bottom-[calc(0.9rem+env(safe-area-inset-bottom))] left-3.5 right-3.5 z-[60] md:hidden transform-gpu will-change-transform"
     >
-      {/* Liquid Glass Maroon Outer Pill */}
-      <div className="relative flex items-center justify-around rounded-full px-2 py-1.5 h-[64px] w-full bg-gradient-to-b from-[#7f1616]/78 via-[#610d0d]/75 to-[#450808]/85 backdrop-blur-2xl backdrop-saturate-[180%] border border-gold/30 shadow-[0_16px_42px_rgba(0,0,0,0.6),0_0_24px_rgba(127,22,22,0.38),inset_0_1px_1px_rgba(255,255,255,0.42),inset_0_-2px_8px_rgba(0,0,0,0.32)]">
+      {/* Liquid Glass Outer Pill (Frosted translucent bar, distinct from website bg) */}
+      <div className="relative flex items-center justify-around rounded-full px-2 py-1.5 h-[64px] w-full bg-white/[0.12] backdrop-blur-2xl backdrop-saturate-[180%] border border-white/25 shadow-[0_16px_42px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-2px_8px_rgba(0,0,0,0.28)]">
         {/* Clipped glass highlight & liquid sheen layer */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
-          <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/65 to-transparent" />
-          <div className="absolute inset-0 rounded-full bg-gradient-to-b from-white/[0.18] via-white/[0.04] to-black/20" />
+          <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent" />
+          <div className="absolute inset-0 rounded-full bg-gradient-to-b from-white/[0.2] via-white/[0.04] to-black/20" />
         </div>
 
         {NAV_ITEMS.map((item, index) => {
@@ -101,7 +101,7 @@ export function MobileNav() {
               title={label}
               onClick={() => handleItemClick(index, item.id)}
               className={`relative z-10 flex items-center justify-center w-12 h-12 rounded-full cursor-pointer select-none transition-all duration-300 active:scale-95 flex-shrink-0 ${
-                isActive ? "text-[#140404]" : "text-white/75 hover:text-white"
+                isActive ? "text-white" : "text-white/80 hover:text-white"
               }`}
             >
               {/* Floating Liquid Glass Label above the Active Circle Pill */}
@@ -111,18 +111,18 @@ export function MobileNav() {
                   initial={{ opacity: 0, y: 6, scale: 0.9 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ type: "spring", stiffness: 450, damping: 28 }}
-                  className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide text-amber-100 whitespace-nowrap bg-gradient-to-b from-[#7f1616]/90 to-[#4d0909]/95 backdrop-blur-xl backdrop-saturate-[180%] border border-gold/40 shadow-[0_6px_18px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.35)]"
+                  className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide text-white whitespace-nowrap bg-[#7A1111]/90 backdrop-blur-xl backdrop-saturate-[180%] border border-amber-300/45 shadow-[0_6px_18px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.4)]"
                 >
                   {label}
                 </motion.span>
               )}
 
-              {/* Animated Liquid Glass Active Circle Pill */}
+              {/* Animated Maroon Liquid Glass Active Circle Pill */}
               {isActive && (
                 <motion.span
                   layoutId="storeMobileNavLiquidPill"
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-gradient-to-b from-gold/95 via-gold/85 to-amber-500/80 backdrop-blur-md border border-white/45 shadow-[0_6px_20px_rgba(212,175,55,0.45),inset_0_1px_1px_rgba(255,255,255,0.7),inset_0_-1px_3px_rgba(0,0,0,0.2)]"
+                  className="absolute inset-0 rounded-full bg-gradient-to-b from-[#A61C28]/95 via-[#7A1111]/95 to-[#550000]/95 backdrop-blur-md border border-amber-300/55 shadow-[0_6px_22px_rgba(166,28,40,0.6),0_0_10px_rgba(212,175,55,0.2),inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-1px_3px_rgba(0,0,0,0.3)]"
                 />
               )}
 
@@ -132,7 +132,7 @@ export function MobileNav() {
                     <div
                       className={`flex items-center justify-center rounded-full font-bold uppercase text-xs transition-all duration-300 ${
                         isActive
-                          ? "w-7 h-7 bg-black/15 text-[#140404] border border-black/20"
+                          ? "w-7 h-7 bg-white/20 text-white border border-white/45"
                           : "w-7 h-7 bg-white/15 text-white border border-white/30 backdrop-blur-md"
                       }`}
                     >
