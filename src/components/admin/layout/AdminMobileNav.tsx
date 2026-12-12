@@ -130,8 +130,8 @@ export function AdminMobileNav({
               {active && (
                 <motion.span
                   layoutId="adminMobileNavLiquidPill"
-                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-gradient-to-b from-[#991b1b]/95 via-[#7A1111]/90 to-[#550000]/95 backdrop-blur-md border border-white/25 shadow-[0_6px_18px_rgba(122,17,17,0.5),inset_0_1px_1px_rgba(255,255,255,0.45)]"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  className="absolute inset-0 rounded-full bg-gradient-to-b from-[#991b1b] via-[#7A1111] to-[#550000] border border-white/25 shadow-[0_6px_18px_rgba(122,17,17,0.5),inset_0_1px_1px_rgba(255,255,255,0.45)]"
                 />
               )}
               <div className="relative z-10">
