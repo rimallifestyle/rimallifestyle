@@ -79,7 +79,7 @@ export function MobileNav() {
       className="fixed bottom-[calc(0.9rem+env(safe-area-inset-bottom))] left-3.5 right-3.5 z-[60] md:hidden transform-gpu will-change-transform"
     >
       {/* Liquid Glass Outer Pill */}
-      <div className="relative overflow-hidden flex items-center justify-between rounded-full p-1.5 h-[66px] w-full bg-[#1a0505]/45 backdrop-blur-2xl backdrop-saturate-[180%] border border-white/25 shadow-[0_16px_42px_rgba(0,0,0,0.58),inset_0_1px_1px_rgba(255,255,255,0.38),inset_0_-2px_8px_rgba(0,0,0,0.35)]">
+      <div className="relative overflow-hidden flex items-center justify-around rounded-full px-2 py-1.5 h-[64px] w-full bg-[#1a0505]/45 backdrop-blur-2xl backdrop-saturate-[180%] border border-white/25 shadow-[0_16px_42px_rgba(0,0,0,0.58),inset_0_1px_1px_rgba(255,255,255,0.38),inset_0_-2px_8px_rgba(0,0,0,0.35)]">
         {/* Top specular refraction highlight */}
         <div className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent" />
         {/* Soft internal liquid glass sheen */}
@@ -87,19 +87,23 @@ export function MobileNav() {
 
         {NAV_ITEMS.map((item, index) => {
           const isActive = activeIndex === index;
+          const label =
+            item.id === "profile" && isLoggedIn
+              ? userProfile?.name?.split(" ")[0] || "Account"
+              : item.label;
 
           return (
             <button
               key={item.id}
               type="button"
+              aria-label={label}
+              title={label}
               onClick={() => handleItemClick(index, item.id)}
-              className={`relative z-10 flex items-center justify-center h-[50px] rounded-full cursor-pointer select-none transition-all duration-300 active:scale-95 ${
-                isActive
-                  ? "px-4 sm:px-5 text-[#140404] flex-shrink-0"
-                  : "w-12 text-white/75 hover:text-white flex-shrink-0"
+              className={`relative z-10 flex items-center justify-center w-12 h-12 rounded-full cursor-pointer select-none transition-all duration-300 active:scale-95 flex-shrink-0 ${
+                isActive ? "text-[#140404]" : "text-white/75 hover:text-white"
               }`}
             >
-              {/* Animated Liquid Glass Active Pill Fill */}
+              {/* Animated Liquid Glass Active Circle Pill */}
               {isActive && (
                 <motion.span
                   layoutId="storeMobileNavLiquidPill"
@@ -108,13 +112,13 @@ export function MobileNav() {
                 />
               )}
 
-              <div className="relative z-10 flex items-center gap-2">
+              <div className="relative z-10 flex items-center justify-center">
                 {item.id === "profile" ? (
                   isLoggedIn ? (
                     <div
                       className={`flex items-center justify-center rounded-full font-bold uppercase text-xs transition-all duration-300 ${
                         isActive
-                          ? "w-5 h-5 bg-black/20 text-[#140404] border border-black/15"
+                          ? "w-7 h-7 bg-black/15 text-[#140404] border border-black/20"
                           : "w-7 h-7 bg-white/15 text-white border border-white/30 backdrop-blur-md"
                       }`}
                     >
@@ -123,20 +127,14 @@ export function MobileNav() {
                   ) : (
                     <item.icon
                       strokeWidth={isActive ? 2.4 : 1.9}
-                      className={`transition-all duration-300 ${isActive ? "h-[19px] w-[19px]" : "h-[22px] w-[22px]"}`}
+                      className="h-[22px] w-[22px] transition-all duration-300"
                     />
                   )
                 ) : (
                   <item.icon
                     strokeWidth={isActive ? 2.4 : 1.9}
-                    className={`transition-all duration-300 ${isActive ? "h-[19px] w-[19px]" : "h-[22px] w-[22px]"}`}
+                    className="h-[22px] w-[22px] transition-all duration-300"
                   />
-                )}
-
-                {isActive && (
-                  <span className="font-semibold text-[13px] tracking-wide overflow-hidden whitespace-nowrap">
-                    {item.id === "profile" && isLoggedIn ? (userProfile?.name?.split(" ")[0] || "Account") : item.label}
-                  </span>
                 )}
               </div>
             </button>
