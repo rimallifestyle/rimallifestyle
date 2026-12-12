@@ -7,6 +7,7 @@ import { AuthModal } from "@/components/store/AuthModal";
 import { CartSidebar } from "@/components/store/CartSidebar";
 import { SearchOverlay } from "@/components/store/SearchOverlay";
 import { MobileNav } from "@/components/store/MobileNav";
+import { FloatingSupport } from "@/components/store/FloatingSupport";
 
 export function GlobalModals() {
   const pathname = usePathname();
@@ -40,6 +41,7 @@ export function GlobalModals() {
       <CartSidebar />
       <SearchOverlay />
       <MobileNav />
+      <FloatingSupport />
     </>
   );
 }
