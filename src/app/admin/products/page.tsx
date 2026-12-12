@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from 'react'
-import { Package, Plus, Search, Filter, MoreHorizontal, Edit, Trash2, Eye } from 'lucide-react'
+import { Package, Plus, Search, Filter, MoreHorizontal, Edit, Trash2, Eye, X } from 'lucide-react'
 import { KpiCard } from '@/components/admin/dashboard/KpiCard'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
@@ -108,69 +108,7 @@ export default function ProductsPage() {
   };
 
   if (isLoading) {
-    const resolveCategoryName = (catVal: any) => {
-    if (!catVal) return 'Uncategorized'
-    return categories.find(c => c._id === catVal || c.id === catVal)?.name || catVal
-  }
-
-  const getSafeThumb = (url?: string) => {
-    if (!url || typeof url !== 'string') return ''
-    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(url.trim())) return ''
-    return url
-  }
-
-  const filteredProducts = products.filter((p) => {
-    const q = searchQuery.trim().toLowerCase()
-    if (q) {
-      const catName = String(resolveCategoryName(p.category)).toLowerCase()
-      const matchesQuery =
-        (p.name || '').toLowerCase().includes(q) ||
-        (p.sku || '').toLowerCase().includes(q) ||
-        (p._id || '').toLowerCase().includes(q) ||
-        catName.includes(q)
-      if (!matchesQuery) return false
-    }
-
-    const effectiveStatus = p.status === 'draft' ? 'draft' : 'published'
-    if (statusFilter !== 'all' && effectiveStatus !== statusFilter) return false
-
-    const qty = Number(p.stockQuantity ?? 0)
-    if (stockFilter === 'instock' && qty <= 0) return false
-    if (stockFilter === 'outofstock' && qty > 0) return false
-
-    if (categoryFilter !== 'all') {
-      const pCat = p.category || ''
-      const pParent = p.parentCategory || ''
-      const pSub = p.subCategory || ''
-      if (pCat !== categoryFilter && pParent !== categoryFilter && pSub !== categoryFilter) {
-        return false
-      }
-    }
-
-    return true
-  })
-
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage))
-  const safePage = Math.min(currentPage, totalPages)
-  const startIndex = filteredProducts.length === 0 ? 0 : (safePage - 1) * itemsPerPage
-  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + itemsPerPage)
-  const endIndex = Math.min(startIndex + itemsPerPage, filteredProducts.length)
-
-  const getPageNumbers = (): Array<number | '...'> => {
-    if (totalPages <= 5) {
-      return Array.from({ length: totalPages }, (_, i) => i + 1)
-    }
-    const pages: Array<number | '...'> = [1]
-    if (safePage > 3) pages.push('...')
-    const start = Math.max(2, safePage - 1)
-    const end = Math.min(totalPages - 1, safePage + 1)
-    for (let i = start; i <= end; i++) pages.push(i)
-    if (safePage < totalPages - 2) pages.push('...')
-    pages.push(totalPages)
-    return pages
-  }
-
-  return (
+    return (
       <div className="flex flex-col gap-6 pt-4 pb-6">
         <div className="mb-2 space-y-2">
           <div className="h-8 w-48 rounded-md bg-white/10 animate-pulse" />
@@ -202,11 +140,26 @@ export default function ProductsPage() {
     const q = searchQuery.trim().toLowerCase()
     if (q) {
       const catName = String(resolveCategoryName(p.category)).toLowerCase()
-      const matchesQuery =
-        (p.name || '').toLowerCase().includes(q) ||
-        (p.sku || '').toLowerCase().includes(q) ||
-        (p._id || '').toLowerCase().includes(q) ||
-        catName.includes(q)
+      const parentCatName = p.parentCategory ? String(resolveCategoryName(p.parentCategory)).toLowerCase() : ''
+      const subCatName = p.subCategory ? String(resolveCategoryName(p.subCategory)).toLowerCase() : ''
+      const idStr = String(p._id || '').toLowerCase()
+      const displayId = `rl-${idStr.substring(0, 5)}`
+      const haystack = [
+        String(p.name || ''),
+        String(p.slug || ''),
+        String(p.sku || ''),
+        idStr,
+        displayId,
+        catName,
+        parentCatName,
+        subCatName,
+        String(p.regularPrice ?? ''),
+        String(p.salePrice ?? ''),
+      ]
+        .join(' ')
+        .toLowerCase()
+      const terms = q.split(/\s+/).filter(Boolean)
+      const matchesQuery = terms.every((term) => haystack.includes(term))
       if (!matchesQuery) return false
     }
 
@@ -347,8 +300,18 @@ export default function ProductsPage() {
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                 placeholder="Search products..." 
-                className="w-full sm:w-64 h-10 pl-10 pr-4 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-white/20 focus:bg-white/10 transition-all"
+                className="w-full sm:w-64 h-10 pl-10 pr-9 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-white/20 focus:bg-white/10 transition-all"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => { setSearchQuery(''); setCurrentPage(1); }}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/50 hover:text-white transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
             <button 
               type="button"
