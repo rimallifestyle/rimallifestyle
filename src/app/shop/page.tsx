@@ -4,7 +4,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 
 import { Header } from "@/components/store/Header";
 import { Footer } from "@/components/store/Footer";
-import { ProductCard, ProductCardSkeleton } from "@/components/store/ProductCard";
+import { ProductCard, ProductCardPanjabi, ProductCardSkeleton } from "@/components/store/ProductCard";
 import { useProducts } from "@/hooks/useProducts";
 import { Filter, ChevronDown, ChevronRight, Check, X, Star, Layers } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetHeader } from "@/components/ui/sheet";
@@ -655,9 +655,26 @@ function ShopContent() {
               </div>
             ) : visibleProducts.length > 0 ? (
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10">
-                {visibleProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
+                {visibleProducts.map((product) => {
+                  const isPanjabi = [
+                    product.category,
+                    product.parentCategory,
+                    product.subCategory,
+                    product.categorySlug,
+                    product.parentCategorySlug,
+                    product.subCategorySlug,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")
+                    .toLowerCase()
+                    .includes("panjabi");
+
+                  return isPanjabi ? (
+                    <ProductCardPanjabi key={product.id} product={product} />
+                  ) : (
+                    <ProductCard key={product.id} product={product} />
+                  );
+                })}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-20 text-center px-4 bg-secondary/20 rounded-2xl border border-border/30 border-dashed">

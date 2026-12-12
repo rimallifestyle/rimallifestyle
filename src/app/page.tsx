@@ -350,7 +350,7 @@ export default function Home() {
       <ProductSlider
         id="panjabi"
         products={dynamicPanjabis}
-        variant="default"
+        variant="panjabi"
         isLoading={isProductsLoading}
         hideHeader
       />

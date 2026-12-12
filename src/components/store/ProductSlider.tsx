@@ -7,16 +7,18 @@ import {
   ProductCardOverlay,
   ProductCardMinimal,
   ProductCardDetailed,
+  ProductCardPanjabi,
   ProductCardSkeleton,
 } from "./ProductCard";
 import type { Product } from "./products";
 
-type Variant = "default" | "overlay" | "minimal" | "detailed";
+type Variant = "default" | "overlay" | "minimal" | "detailed" | "panjabi";
 
 function renderCard(product: Product, variant: Variant) {
   if (variant === "overlay") return <ProductCardOverlay product={product} />;
   if (variant === "minimal") return <ProductCardMinimal product={product} />;
   if (variant === "detailed") return <ProductCardDetailed product={product} />;
+  if (variant === "panjabi") return <ProductCardPanjabi product={product} />;
   return <ProductCard product={product} />;
 }
 
