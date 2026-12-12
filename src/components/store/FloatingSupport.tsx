@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Send, PhoneCall, ExternalLink, Sparkles, ArrowUpRight, RotateCcw } from "lucide-react";
+import { X, Send, Phone, LifeBuoy, Headset, ArrowUpRight, RotateCcw } from "lucide-react";
+import { WhatsAppIcon } from "@/components/store/SocialIcons";
 import { useUserSync } from "@/context/UserSync";
 
 const BUTTON_SIZE = 56;
@@ -24,61 +25,12 @@ type ChatEntry = {
   showCta?: boolean;
 };
 
-/**
- * Custom Support & Help SVG Icon (Headset + Help Speech Mark)
- */
-function CustomSupportHelpIcon({ className = "w-6 h-6" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 28 28"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
-    >
-      <path
-        d="M5.5 14.5V13C5.5 8.30558 9.30558 4.5 14 4.5C18.6944 4.5 22.5 8.30558 22.5 13V14.5"
-        stroke="currentColor"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
-      <rect
-        x="3.5"
-        y="12.5"
-        width="3.6"
-        height="6.4"
-        rx="1.8"
-        fill="currentColor"
-        fillOpacity="0.24"
-        stroke="currentColor"
-        strokeWidth="1.9"
-      />
-      <rect
-        x="20.9"
-        y="12.5"
-        width="3.6"
-        height="6.4"
-        rx="1.8"
-        fill="currentColor"
-        fillOpacity="0.24"
-        stroke="currentColor"
-        strokeWidth="1.9"
-      />
-      <path
-        d="M22.5 18.8C22.2 21.4 20.1 22.8 16.5 23.1"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-      />
-      <path
-        d="M11.9 11.4C11.9 10.25 12.82 9.4 14 9.4C15.18 9.4 16.1 10.2 16.1 11.25C16.1 12.1 15.55 12.55 14.78 12.95C14.15 13.28 13.95 13.62 13.95 14.3"
-        stroke="currentColor"
-        strokeWidth="1.95"
-        strokeLinecap="round"
-      />
-      <circle cx="14" cy="17.1" r="1.15" fill="currentColor" />
-    </svg>
-  );
+function getTrimmedLogoUrl(url?: string) {
+  if (!url) return "";
+  if (url.includes("cloudinary.com") && !url.includes("/e_trim/")) {
+    return url.replace("/image/upload/", "/image/upload/e_trim/");
+  }
+  return url;
 }
 
 function clampPosition(x: number, y: number) {
@@ -116,6 +68,7 @@ export function FloatingSupport() {
   const [messages, setMessages] = useState<ChatEntry[]>([]);
   const [whatsappUrl, setWhatsappUrl] = useState("https://wa.me/8801577229347");
   const [phoneDisplay, setPhoneDisplay] = useState("+880 1577-229347");
+  const [siteIdentity, setSiteIdentity] = useState<{ logoUrl?: string; storeName?: string }>({});
 
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -139,6 +92,13 @@ export function FloatingSupport() {
 
   useEffect(() => {
     setMounted(true);
+
+    try {
+      const cachedIdentity = localStorage.getItem("rimal_site_identity");
+      if (cachedIdentity) {
+        setSiteIdentity(JSON.parse(cachedIdentity));
+      }
+    } catch {}
 
     try {
       const saved = localStorage.getItem(POS_STORAGE_KEY);
@@ -177,7 +137,8 @@ export function FloatingSupport() {
     Promise.all([
       fetch("/api/storefront/settings?key=footer_settings").then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch("/api/storefront/settings?key=contact_settings").then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    ]).then(([footerJson, contactJson]) => {
+      fetch("/api/storefront/settings?key=site_identity").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([footerJson, contactJson, identityJson]) => {
       const wa = footerJson?.socialLinks?.whatsapp;
       if (typeof wa === "string" && wa.trim().startsWith("https://")) {
         setWhatsappUrl(wa.trim());
@@ -190,12 +151,14 @@ export function FloatingSupport() {
       if (contactJson?.phone && typeof contactJson.phone === "string") {
         setPhoneDisplay(contactJson.phone.trim());
       }
+      if (identityJson && (identityJson.logoUrl || identityJson.storeName)) {
+        setSiteIdentity(identityJson);
+      }
     });
 
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Choreographed typing -> welcome greeting animation each time chat opens fresh
   useEffect(() => {
     if (!isOpen) return;
     if (messages.length > 0) return;
@@ -206,14 +169,13 @@ export function FloatingSupport() {
         {
           id: "welcome",
           sender: "agent",
-          text: "Assalamu Alaikum! Welcome to Rimal Concierge. How can we assist you with sizing, orders, or styling today?",
+          text: "Assalamu Alaikum! Welcome to Rimal Support. How can our team assist you with sizing, orders, or delivery today?",
         },
       ]);
     }, 550);
     return () => clearTimeout(timer);
   }, [isOpen, messages.length]);
 
-  // Keep chat scrolled to latest message
   useEffect(() => {
     if (chatScrollRef.current) {
       chatScrollRef.current.scrollTo({
@@ -309,7 +271,7 @@ export function FloatingSupport() {
         {
           id: `a-${Date.now()}`,
           sender: "agent",
-          text: `Got it! Tap below to connect instantly with our live agent on WhatsApp with your message ready.`,
+          text: "Thank you! Tap below to connect directly with our support agent on WhatsApp with your message ready.",
           showCta: true,
         },
       ]);
@@ -321,14 +283,16 @@ export function FloatingSupport() {
     [...messages].reverse().find((m) => m.sender === "user")?.text ||
     "Hello Rimal Support! I need assistance.";
 
-  // Dynamic transform origin anchored toward button's corner for morph-out feel
+  const logoSrc = getTrimmedLogoUrl(siteIdentity.logoUrl);
+  const storeTitle = siteIdentity.storeName || "Rimal Support";
+
   const isRightSide = typeof window !== "undefined" ? pos.x > window.innerWidth / 2 : true;
   const isBottomHalf = typeof window !== "undefined" ? pos.y > window.innerHeight / 2 : true;
   const morphOrigin = `${isRightSide ? "85%" : "15%"} ${isBottomHalf ? "100%" : "0%"}`;
 
   return (
     <>
-      {/* Draggable Liquid Glass Floating Support Orb */}
+      {/* Draggable Liquid Glass Floating Support Button */}
       <motion.button
         type="button"
         aria-label={isOpen ? "Close Live Support" : "Open Live Support"}
@@ -349,7 +313,6 @@ export function FloatingSupport() {
           isDragging ? "scale-110 ring-4 ring-amber-300/40" : "hover:scale-105"
         }`}
       >
-        {/* Top curved glass reflection */}
         <span className="pointer-events-none absolute inset-x-2.5 top-1 h-3 rounded-full bg-gradient-to-b from-white/40 to-transparent blur-[1px]" />
 
         <motion.span
@@ -360,11 +323,10 @@ export function FloatingSupport() {
           {isOpen ? (
             <X className="w-6 h-6 text-amber-100" />
           ) : (
-            <CustomSupportHelpIcon className="w-6 h-6 text-amber-100" />
+            <Headset className="w-6 h-6 text-amber-100" strokeWidth={2.1} />
           )}
         </motion.span>
 
-        {/* Live online pulsing indicator */}
         {!isOpen && (
           <span className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -373,11 +335,10 @@ export function FloatingSupport() {
         )}
       </motion.button>
 
-      {/* Modern Liquid Glass Live Chat Modal */}
+      {/* Modern Liquid Glass Live Support Chat */}
       <AnimatePresence>
         {isOpen && (
           <>
-            {/* Frosted Ambient Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -387,7 +348,6 @@ export function FloatingSupport() {
               onClick={() => setIsOpen(false)}
             />
 
-            {/* Morphing Liquid Glass Chat Card */}
             <motion.div
               initial={{
                 opacity: 0,
@@ -416,7 +376,7 @@ export function FloatingSupport() {
               style={{ transformOrigin: morphOrigin }}
               className="fixed z-[66] bottom-24 left-3.5 right-3.5 sm:left-auto sm:right-6 sm:bottom-24 sm:w-[375px] rounded-[28px] overflow-hidden bg-white/[0.08] backdrop-blur-3xl backdrop-saturate-[200%] border border-white/25 shadow-[0_28px_70px_rgba(0,0,0,0.75),inset_0_1.5px_1.5px_rgba(255,255,255,0.42),inset_0_-2px_10px_rgba(0,0,0,0.35)] text-white"
             >
-              {/* Internal Liquid Glass Ambient Refraction Orbs & Specular Rim */}
+              {/* Liquid Glass Ambient Layers */}
               <div className="pointer-events-none absolute inset-0 overflow-hidden">
                 <div className="absolute -top-20 -right-16 w-48 h-48 rounded-full bg-[#B81D2B]/35 blur-3xl" />
                 <div className="absolute -bottom-20 -left-16 w-48 h-48 rounded-full bg-amber-400/15 blur-3xl" />
@@ -424,7 +384,7 @@ export function FloatingSupport() {
                 <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/65 to-transparent" />
               </div>
 
-              {/* Liquid Glass Header */}
+              {/* Brand Header with Original Store Logo */}
               <motion.div
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -432,19 +392,31 @@ export function FloatingSupport() {
                 className="relative z-10 flex items-center justify-between px-4 py-3.5 bg-gradient-to-r from-[#8E1520]/65 via-[#550000]/55 to-white/[0.06] border-b border-white/15 backdrop-blur-xl"
               >
                 <div className="flex items-center gap-3">
-                  <div className="relative w-10 h-10 rounded-full bg-gradient-to-br from-white/25 to-white/5 border border-amber-300/50 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5)] flex items-center justify-center">
-                    <CustomSupportHelpIcon className="w-5 h-5 text-amber-200" />
+                  <div className="relative w-10 h-10 rounded-full bg-white/10 border border-amber-300/50 shadow-[inset_0_1px_1px_rgba(255,255,255,0.45)] flex items-center justify-center overflow-hidden p-1">
+                    {logoSrc ? (
+                      <img
+                        src={logoSrc}
+                        alt={storeTitle}
+                        className="w-full h-full object-contain rounded-full"
+                      />
+                    ) : (
+                      <span className="font-display text-lg font-bold text-amber-200 leading-none">
+                        R
+                      </span>
+                    )}
                     <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#2a0709]" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold tracking-wide text-white">Rimal Concierge</h3>
+                      <h3 className="text-sm font-bold tracking-wide text-white">
+                        {storeTitle}
+                      </h3>
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/35 text-[10px] font-semibold text-emerald-300">
                         Live
                       </span>
                     </div>
                     <p className="text-[11px] text-white/65 mt-0.5">
-                      Replies in under 2 mins
+                      Customer Support Team
                     </p>
                   </div>
                 </div>
@@ -472,7 +444,7 @@ export function FloatingSupport() {
                 </div>
               </motion.div>
 
-              {/* Liquid Glass Chat Thread */}
+              {/* Chat Thread */}
               <div
                 ref={chatScrollRef}
                 className="relative z-10 px-4 py-4 space-y-3 max-h-[260px] overflow-y-auto custom-scrollbar"
@@ -498,30 +470,30 @@ export function FloatingSupport() {
                       <button
                         type="button"
                         onClick={() => openWhatsAppWithText(lastUserText)}
-                        className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-emerald-500/90 to-emerald-600/90 hover:brightness-110 border border-white/30 text-xs font-semibold text-white shadow-[0_6px_20px_rgba(16,185,129,0.35),inset_0_1px_1px_rgba(255,255,255,0.45)] transition-all cursor-pointer"
+                        className="mt-2 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#25D366]/90 hover:bg-[#22c55e] border border-white/30 text-xs font-semibold text-white shadow-[0_6px_20px_rgba(37,211,102,0.35),inset_0_1px_1px_rgba(255,255,255,0.45)] transition-all cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Continue on Live WhatsApp</span>
+                        <WhatsAppIcon className="w-3.5 h-3.5" />
+                        <span>Continue on WhatsApp</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </motion.div>
                 ))}
 
-                {/* Live Typing Indicator */}
+                {/* Typing Indicator */}
                 {isTyping && (
                   <motion.div
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-md px-3.5 py-2.5 bg-white/[0.10] border border-white/20 backdrop-blur-xl"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-bounce [animation-delay:-0.3s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-bounce [animation-delay:-0.15s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-bounce" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/75 animate-bounce [animation-delay:-0.3s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/75 animate-bounce [animation-delay:-0.15s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/75 animate-bounce" />
                   </motion.div>
                 )}
 
-                {/* Quick Glass Topic Chips */}
+                {/* Quick Topic Chips */}
                 {messages.length <= 1 && !isTyping && (
                   <motion.div
                     initial={{ opacity: 0, y: 8 }}
@@ -543,7 +515,7 @@ export function FloatingSupport() {
                 )}
               </div>
 
-              {/* Liquid Glass Pill Composer & Quick Actions */}
+              {/* Liquid Glass Composer & Quick Actions */}
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -561,7 +533,7 @@ export function FloatingSupport() {
                     type="text"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Ask anything..."
+                    placeholder="Write your message..."
                     className="flex-1 h-9 pl-3.5 pr-2 bg-transparent text-xs text-white placeholder:text-white/45 focus:outline-none"
                   />
                   <button
@@ -578,7 +550,7 @@ export function FloatingSupport() {
                     href={telHref}
                     className="flex-1 flex items-center justify-center gap-1.5 h-8 rounded-full bg-white/[0.07] hover:bg-white/[0.15] border border-white/15 text-[11px] font-medium text-white/85 backdrop-blur-md transition-all"
                   >
-                    <PhoneCall className="w-3 h-3 text-amber-300" />
+                    <Phone className="w-3 h-3 text-amber-300" />
                     <span>Call Us</span>
                   </a>
                   <button
@@ -586,7 +558,7 @@ export function FloatingSupport() {
                     onClick={() => openWhatsAppWithText(lastUserText)}
                     className="flex-1 flex items-center justify-center gap-1.5 h-8 rounded-full bg-white/[0.07] hover:bg-white/[0.15] border border-white/15 text-[11px] font-medium text-white/85 backdrop-blur-md transition-all cursor-pointer"
                   >
-                    <Sparkles className="w-3 h-3 text-emerald-400" />
+                    <WhatsAppIcon className="w-3 h-3 text-[#25D366]" />
                     <span>WhatsApp</span>
                   </button>
                   <Link
@@ -594,7 +566,7 @@ export function FloatingSupport() {
                     onClick={() => setIsOpen(false)}
                     className="flex-1 flex items-center justify-center gap-1.5 h-8 rounded-full bg-white/[0.07] hover:bg-white/[0.15] border border-white/15 text-[11px] font-medium text-white/85 backdrop-blur-md transition-all"
                   >
-                    <ExternalLink className="w-3 h-3 text-amber-300" />
+                    <LifeBuoy className="w-3 h-3 text-amber-300" />
                     <span>Help</span>
                   </Link>
                 </div>
