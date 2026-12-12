@@ -79,11 +79,12 @@ export function MobileNav() {
       className="fixed bottom-[calc(0.9rem+env(safe-area-inset-bottom))] left-3.5 right-3.5 z-[60] md:hidden transform-gpu will-change-transform"
     >
       {/* Liquid Glass Outer Pill */}
-      <div className="relative overflow-hidden flex items-center justify-around rounded-full px-2 py-1.5 h-[64px] w-full bg-[#1a0505]/45 backdrop-blur-2xl backdrop-saturate-[180%] border border-white/25 shadow-[0_16px_42px_rgba(0,0,0,0.58),inset_0_1px_1px_rgba(255,255,255,0.38),inset_0_-2px_8px_rgba(0,0,0,0.35)]">
-        {/* Top specular refraction highlight */}
-        <div className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent" />
-        {/* Soft internal liquid glass sheen */}
-        <div className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/[0.16] via-white/[0.03] to-black/25" />
+      <div className="relative flex items-center justify-around rounded-full px-2 py-1.5 h-[64px] w-full bg-[#1a0505]/45 backdrop-blur-2xl backdrop-saturate-[180%] border border-white/25 shadow-[0_16px_42px_rgba(0,0,0,0.58),inset_0_1px_1px_rgba(255,255,255,0.38),inset_0_-2px_8px_rgba(0,0,0,0.35)]">
+        {/* Clipped glass highlight & liquid sheen layer */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+          <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent" />
+          <div className="absolute inset-0 rounded-full bg-gradient-to-b from-white/[0.16] via-white/[0.03] to-black/25" />
+        </div>
 
         {NAV_ITEMS.map((item, index) => {
           const isActive = activeIndex === index;
@@ -103,6 +104,19 @@ export function MobileNav() {
                 isActive ? "text-[#140404]" : "text-white/75 hover:text-white"
               }`}
             >
+              {/* Floating Liquid Glass Label above the Active Circle Pill */}
+              {isActive && (
+                <motion.span
+                  key={item.id}
+                  initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ type: "spring", stiffness: 450, damping: 28 }}
+                  className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide text-amber-200 whitespace-nowrap bg-[#1a0505]/75 backdrop-blur-xl backdrop-saturate-[180%] border border-white/25 shadow-[0_6px_18px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.35)]"
+                >
+                  {label}
+                </motion.span>
+              )}
+
               {/* Animated Liquid Glass Active Circle Pill */}
               {isActive && (
                 <motion.span
