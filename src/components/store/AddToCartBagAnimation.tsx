@@ -6,25 +6,25 @@ import { Check } from "lucide-react";
 import { useUserSync } from "@/context/UserSync";
 import { productImage } from "@/components/store/products";
 
-type Phase = "drop" | "fly";
+type Phase = "enter" | "settle" | "fly";
 
 /**
- * Animated Custom Rimal Shopping Bag Overlay:
- * 1. Pops up a luxury maroon & gold Rimal shopping bag.
- * 2. Drops the selected product down inside the open bag.
- * 3. Squashes/settles the bag, then flies it cleanly into the header Cart icon.
+ * Smooth 60fps Custom Rimal 3D Luxury Shopping Bag Animation:
+ * 1. Bag scales in cleanly at screen center (larger on desktop).
+ * 2. Product glides smoothly from above down inside the open 3D bag collar.
+ * 3. Bag settles with a gentle bounce, then arcs smoothly into the Header Cart icon.
  */
 export function AddToCartBagAnimation() {
   const { bagAnimation, clearBagAnimation, triggerCartPulse, setIsCartOpen } = useUserSync();
-  const [phase, setPhase] = useState<Phase>("drop");
-  const [targetOffset, setTargetOffset] = useState<{ x: number; y: number }>({ x: 140, y: -260 });
+  const [phase, setPhase] = useState<Phase>("enter");
+  const [targetOffset, setTargetOffset] = useState<{ x: number; y: number }>({ x: 180, y: -280 });
 
   useEffect(() => {
     if (!bagAnimation) return;
 
-    setPhase("drop");
+    setPhase("enter");
 
-    // Measure live position of the Header Cart button for pixel-accurate flight
+    // Measure live position of the Header Cart button once at start (no per-frame layout reads)
     const targetEl = document.querySelector('[data-cart-target="true"]') as HTMLElement | null;
     if (targetEl && typeof window !== "undefined") {
       const rect = targetEl.getBoundingClientRect();
@@ -34,18 +34,23 @@ export function AddToCartBagAnimation() {
       });
     } else if (typeof window !== "undefined") {
       setTargetOffset({
-        x: window.innerWidth / 2 - 40,
-        y: -window.innerHeight / 2 + 36,
+        x: window.innerWidth / 2 - 44,
+        y: -window.innerHeight / 2 + 40,
       });
     }
 
+    // Smooth, unhurried timeline (~2.5s total)
+    const settleTimer = setTimeout(() => {
+      setPhase("settle");
+    }, 1050);
+
     const flyTimer = setTimeout(() => {
       setPhase("fly");
-    }, 840);
+    }, 1580);
 
     const pulseTimer = setTimeout(() => {
       triggerCartPulse();
-    }, 1340);
+    }, 2350);
 
     const finishTimer = setTimeout(() => {
       const shouldOpen = bagAnimation.openCartAfter !== false;
@@ -53,9 +58,10 @@ export function AddToCartBagAnimation() {
       if (shouldOpen) {
         setIsCartOpen(true);
       }
-    }, 1450);
+    }, 2520);
 
     return () => {
+      clearTimeout(settleTimer);
       clearTimeout(flyTimer);
       clearTimeout(pulseTimer);
       clearTimeout(finishTimer);
@@ -74,91 +80,124 @@ export function AddToCartBagAnimation() {
         className="pointer-events-none fixed inset-0 z-[95] flex items-center justify-center overflow-hidden"
         aria-hidden="true"
       >
-        {/* Subtle spotlight backdrop */}
+        {/* Lightweight GPU-friendly dark spotlight vignette (no expensive fullscreen backdrop-blur) */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: phase === "fly" ? 0 : 1 }}
-          transition={{ duration: 0.25 }}
-          className="absolute inset-0 bg-black/35 backdrop-blur-[2px]"
+          transition={{ duration: 0.38, ease: "easeOut" }}
+          className="absolute inset-0 bg-black/45"
         />
 
-        {/* Entire Bag Assembly that stays centered during drop, then flies to Cart icon */}
+        {/* Soft ambient floor glow under the bag */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.45, y: 34 }}
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{
+            opacity: phase === "fly" ? 0 : 0.85,
+            scale: phase === "settle" ? 1.08 : 1,
+          }}
+          transition={{ duration: 0.45, ease: "easeOut" }}
+          className="absolute w-52 h-14 md:w-72 md:h-16 translate-y-24 md:translate-y-36 rounded-full bg-black/70 blur-xl"
+        />
+
+        {/* Entire 3D Bag Assembly — GPU transforms only (x, y, scale, rotate, opacity) */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.55, y: 28 }}
           animate={
             phase === "fly"
               ? {
-                  opacity: [1, 1, 0.15],
-                  x: [0, targetOffset.x * 0.42, targetOffset.x],
-                  y: [0, targetOffset.y * 0.28 - 44, targetOffset.y],
-                  scale: [1, 0.72, 0.16],
-                  rotate: [0, -8, 12],
+                  opacity: [1, 1, 0.1],
+                  x: [0, targetOffset.x * 0.48, targetOffset.x],
+                  y: [0, targetOffset.y * 0.3 - 36, targetOffset.y],
+                  scale: [1, 0.66, 0.14],
+                  rotate: [0, -7, 10],
+                }
+              : phase === "settle"
+              ? {
+                  opacity: 1,
+                  x: 0,
+                  y: [0, 7, 0],
+                  scale: [1, 0.96, 1.02, 1],
+                  rotate: 0,
                 }
               : {
                   opacity: 1,
                   x: 0,
                   y: 0,
-                  scale: [0.45, 1.06, 1, 1, 1.04, 1],
-                  scaleY: [0.6, 1.04, 1, 1, 0.9, 1],
-                  scaleX: [0.8, 0.98, 1, 1, 1.07, 1],
+                  scale: 1,
                   rotate: 0,
                 }
           }
           transition={
             phase === "fly"
-              ? { duration: 0.52, ease: [0.22, 1, 0.36, 1] }
-              : {
-                  duration: 0.82,
-                  times: [0, 0.26, 0.38, 0.66, 0.78, 1],
-                  ease: "easeOut",
-                }
+              ? { duration: 0.82, ease: [0.25, 1, 0.35, 1] }
+              : phase === "settle"
+              ? { duration: 0.46, ease: "easeOut" }
+              : { type: "spring", stiffness: 260, damping: 24 }
           }
+          style={{ willChange: "transform, opacity" }}
           className="relative flex flex-col items-center justify-center"
         >
-          {/* Floating Glow Halo behind Bag */}
-          <div className="absolute w-44 h-44 rounded-full bg-gradient-to-tr from-[#7A1111]/45 via-amber-400/20 to-transparent blur-2xl" />
-
-          {/* Custom Rimal Luxury Bag + Layered Product Drop */}
-          <div className="relative w-40 h-48 flex items-end justify-center">
-            {/* Layer 1 (Back): Bag Interior & Rear Handle */}
+          {/* Realistic 3D Boutique Rimal Bag (Larger on Desktop: md:w-64 md:h-[300px]) */}
+          <div className="relative w-44 h-52 md:w-64 md:h-[300px] flex items-end justify-center">
+            {/* LAYER 1 (Back): Open 3D Interior Lining, Side Gusset Rim & Rear Rope Handle */}
             <svg
-              viewBox="0 0 160 185"
-              className="absolute inset-0 w-full h-full z-10 drop-shadow-[0_18px_35px_rgba(0,0,0,0.6)]"
+              viewBox="0 0 240 280"
+              className="absolute inset-0 w-full h-full z-10"
               fill="none"
             >
-              {/* Rear golden cord handle */}
+              <defs>
+                <linearGradient id="bagInnerLining" x1="120" y1="68" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#140203" />
+                  <stop offset="100%" stopColor="#3B060A" />
+                </linearGradient>
+                <linearGradient id="backRopeGold" x1="82" y1="22" x2="158" y2="74" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#9C731A" />
+                  <stop offset="50%" stopColor="#C89D32" />
+                  <stop offset="100%" stopColor="#855E10" />
+                </linearGradient>
+              </defs>
+
+              {/* Rear braided handle loop */}
               <path
-                d="M56 52 C56 20, 104 20, 104 52"
-                stroke="#B4831D"
-                strokeWidth="4.5"
+                d="M84 74 C84 22, 156 22, 156 74"
+                stroke="url(#backRopeGold)"
+                strokeWidth="5.5"
                 strokeLinecap="round"
               />
-              {/* Dark inner mouth of bag */}
+
+              {/* 3D Open Top Collar / Inner Mouth */}
               <path
-                d="M26 52 L134 52 L128 72 L32 72 Z"
-                fill="#220406"
+                d="M44 74 L196 74 L212 92 L28 92 Z"
+                fill="url(#bagInnerLining)"
                 stroke="#D4AF37"
                 strokeOpacity="0.45"
                 strokeWidth="1.2"
               />
+              {/* Inner back fold shadow */}
+              <path
+                d="M44 74 L196 74 L196 86 L44 86 Z"
+                fill="#0C0102"
+                fillOpacity="0.65"
+              />
             </svg>
 
-            {/* Layer 2 (Middle): Product Thumbnail Dropping Inside the Open Bag */}
+            {/* LAYER 2 (Middle): Product Gliding Smoothly Inside the Open 3D Bag */}
             <motion.div
-              initial={{ y: -135, scale: 0.85, rotate: -10, opacity: 0 }}
+              initial={{ y: -155, scale: 0.92, rotate: -7, opacity: 0 }}
               animate={{
-                y: [-135, -86, 16],
-                scale: [0.85, 1.06, 0.62],
-                rotate: [-10, 5, 0],
-                opacity: [0, 1, 0.95],
+                y: [-155, -108, 22],
+                scale: [0.92, 1.03, 0.7],
+                rotate: [-7, 3, 0],
+                opacity: [0, 1, 0.96],
               }}
               transition={{
-                duration: 0.64,
-                delay: 0.14,
-                times: [0, 0.42, 1],
+                duration: 0.92,
+                delay: 0.22,
+                times: [0, 0.4, 1],
                 ease: [0.22, 1, 0.36, 1],
               }}
-              className="relative z-15 mb-[72px] w-20 h-24 rounded-xl overflow-hidden border-2 border-amber-300/80 bg-card shadow-[0_12px_28px_rgba(0,0,0,0.65)]"
+              style={{ willChange: "transform, opacity" }}
+              className="relative z-15 mb-[108px] md:mb-[156px] w-20 h-24 md:w-32 md:h-36 rounded-xl overflow-hidden border-2 border-amber-300/85 bg-[#1B0506] shadow-[0_10px_24px_rgba(0,0,0,0.55)]"
             >
               <div
                 className="w-full h-full bg-center bg-no-repeat"
@@ -170,104 +209,189 @@ export function AddToCartBagAnimation() {
               />
             </motion.div>
 
-            {/* Layer 3 (Front): Custom Rimal Maroon & Gold Bag Body (masks bottom of dropped product) */}
+            {/* LAYER 3 (Front): Realistic 3D Maroon Boutique Bag Body, Gussets, Eyelets & Gold Rope Handle */}
             <svg
-              viewBox="0 0 160 185"
+              viewBox="0 0 240 280"
               className="absolute inset-0 w-full h-full z-20 pointer-events-none"
               fill="none"
             >
               <defs>
-                <linearGradient id="rimalBagFront" x1="20" y1="52" x2="140" y2="176" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#9E1B24" />
-                  <stop offset="50%" stopColor="#720D14" />
-                  <stop offset="100%" stopColor="#430408" />
+                {/* Realistic matte-luxe diagonal lighting on front panel */}
+                <linearGradient id="realBagFront" x1="28" y1="88" x2="188" y2="262" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#9E1A24" />
+                  <stop offset="38%" stopColor="#7A1118" />
+                  <stop offset="78%" stopColor="#56080D" />
+                  <stop offset="100%" stopColor="#3B0307" />
                 </linearGradient>
-                <linearGradient id="rimalBagGold" x1="0" y1="0" x2="160" y2="0" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#F5D77F" />
-                  <stop offset="50%" stopColor="#D4AF37" />
-                  <stop offset="100%" stopColor="#AA8220" />
+                {/* Darker angled right 3D side gusset */}
+                <linearGradient id="realBagGusset" x1="186" y1="88" x2="218" y2="255" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#460509" />
+                  <stop offset="55%" stopColor="#2F0306" />
+                  <stop offset="100%" stopColor="#1D0103" />
+                </linearGradient>
+                {/* Brushed metallic gold foil */}
+                <linearGradient id="realGoldFoil" x1="30" y1="70" x2="205" y2="250" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#FCE79C" />
+                  <stop offset="45%" stopColor="#D4AF37" />
+                  <stop offset="100%" stopColor="#9E7419" />
+                </linearGradient>
+                {/* Specular highlight streak on bag front */}
+                <linearGradient id="bagGlossSheen" x1="35" y1="90" x2="115" y2="245" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="white" stopOpacity="0.16" />
+                  <stop offset="50%" stopColor="white" stopOpacity="0.04" />
+                  <stop offset="100%" stopColor="white" stopOpacity="0" />
                 </linearGradient>
               </defs>
 
-              {/* Bag body trapezoid with rounded bottom */}
+              {/* Right 3D Depth Gusset Face + Gusset Crease */}
               <path
-                d="M26 54 L134 54 L144 162 C145 170 139 176 131 176 L29 176 C21 176 15 170 16 162 Z"
-                fill="url(#rimalBagFront)"
-                stroke="url(#rimalBagGold)"
-                strokeWidth="1.6"
+                d="M186 90 L212 76 L222 240 C222 248 216 254 209 257 L190 264 Z"
+                fill="url(#realBagGusset)"
+                stroke="#D4AF37"
+                strokeOpacity="0.32"
+                strokeWidth="1"
+              />
+              {/* Side gusset V-fold crease line */}
+              <path
+                d="M212 76 L203 160 L218 248"
+                stroke="black"
+                strokeOpacity="0.45"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M203 160 L190 264"
+                stroke="white"
+                strokeOpacity="0.07"
+                strokeWidth="1"
               />
 
-              {/* Subtle side fold highlights */}
-              <path d="M35 55 L29 174" stroke="white" strokeOpacity="0.14" strokeWidth="1.2" />
-              <path d="M125 55 L131 174" stroke="black" strokeOpacity="0.3" strokeWidth="1.4" />
-
-              {/* Top gold foil lip */}
+              {/* Front Bag Body */}
               <path
-                d="M26 54 L134 54 L135 63 L25 63 Z"
-                fill="#550000"
-                stroke="url(#rimalBagGold)"
+                d="M28 90 L186 90 L192 254 C192 260 187 265 181 265 L35 265 C29 265 24 260 24 254 Z"
+                fill="url(#realBagFront)"
+                stroke="url(#realGoldFoil)"
+                strokeOpacity="0.65"
+                strokeWidth="1.4"
+              />
+
+              {/* Left diagonal sheen for paper/satin volume */}
+              <path
+                d="M28 90 L126 90 L110 265 L35 265 C29 265 24 260 24 254 Z"
+                fill="url(#bagGlossSheen)"
+              />
+
+              {/* Subtle bottom fold crease */}
+              <path
+                d="M26 246 L190 246"
+                stroke="black"
+                strokeOpacity="0.22"
                 strokeWidth="1.2"
               />
-
-              {/* Front cord eyelets */}
-              <circle cx="56" cy="60" r="2.6" fill="#F5D77F" />
-              <circle cx="104" cy="60" r="2.6" fill="#F5D77F" />
-
-              {/* Front golden cord handle */}
               <path
-                d="M56 60 C56 26, 104 26, 104 60"
-                stroke="url(#rimalBagGold)"
-                strokeWidth="4.8"
+                d="M26 247.5 L190 247.5"
+                stroke="white"
+                strokeOpacity="0.07"
+                strokeWidth="0.9"
+              />
+
+              {/* Folded Top Collar Cuff */}
+              <path
+                d="M28 90 L186 90 L186 105 L28 105 Z"
+                fill="#59080E"
+                fillOpacity="0.7"
+              />
+              <path
+                d="M28 90 L186 90"
+                stroke="url(#realGoldFoil)"
+                strokeWidth="1.8"
+              />
+
+              {/* Soft handle shadow cast onto collar */}
+              <ellipse cx="72" cy="100" rx="5.5" ry="2.2" fill="black" fillOpacity="0.35" />
+              <ellipse cx="142" cy="100" rx="5.5" ry="2.2" fill="black" fillOpacity="0.35" />
+
+              {/* Metallic Gold Grommet Eyelets */}
+              <circle cx="72" cy="98" r="4.5" fill="#1F0305" stroke="url(#realGoldFoil)" strokeWidth="1.8" />
+              <circle cx="142" cy="98" r="4.5" fill="#1F0305" stroke="url(#realGoldFoil)" strokeWidth="1.8" />
+
+              {/* Twisted / Braided Silk-Gold Front Cord Handle */}
+              <path
+                d="M72 98 C72 34, 142 34, 142 98"
+                stroke="url(#realGoldFoil)"
+                strokeWidth="6.5"
+                strokeLinecap="round"
+              />
+              {/* Subtle highlight strand on rope handle */}
+              <path
+                d="M74 94 C76 42, 138 42, 140 94"
+                stroke="#FFF7D6"
+                strokeOpacity="0.45"
+                strokeWidth="1.5"
+                strokeDasharray="4 6"
                 strokeLinecap="round"
               />
 
-              {/* Custom RIMAL Crest / Wordmark on Bag */}
+              {/* Embossed RIMAL Foil Crest on Bag Front */}
               <rect
-                x="44"
-                y="95"
-                width="72"
-                height="34"
-                rx="6"
-                fill="#1D0305"
+                x="56"
+                y="150"
+                width="102"
+                height="48"
+                rx="8"
+                fill="#200305"
                 fillOpacity="0.45"
-                stroke="url(#rimalBagGold)"
-                strokeOpacity="0.6"
-                strokeWidth="1"
+                stroke="url(#realGoldFoil)"
+                strokeOpacity="0.72"
+                strokeWidth="1.2"
+              />
+              <rect
+                x="60"
+                y="154"
+                width="94"
+                height="40"
+                rx="5"
+                stroke="url(#realGoldFoil)"
+                strokeOpacity="0.28"
+                strokeWidth="0.75"
               />
               <text
-                x="80"
-                y="113"
+                x="107"
+                y="175"
                 textAnchor="middle"
-                fill="url(#rimalBagGold)"
-                fontSize="14"
+                fill="url(#realGoldFoil)"
+                fontSize="19"
                 fontWeight="700"
-                letterSpacing="3.5"
+                letterSpacing="4.5"
                 fontFamily="Georgia, serif"
               >
                 RIMAL
               </text>
               <text
-                x="80"
-                y="123"
+                x="107"
+                y="187"
                 textAnchor="middle"
-                fill="#F5E6C4"
-                fillOpacity="0.85"
-                fontSize="5.2"
+                fill="#F7E8C8"
+                fillOpacity="0.88"
+                fontSize="6.5"
                 fontWeight="600"
-                letterSpacing="2"
+                letterSpacing="2.6"
               >
                 LIFESTYLE
               </text>
             </svg>
 
-            {/* Layer 4 (Badge): Crisp check pop when product settles inside */}
+            {/* LAYER 4: Subtle "Added to Bag" badge right as product settles */}
             <motion.div
-              initial={{ opacity: 0, scale: 0 }}
-              animate={{ opacity: [0, 1, 1], scale: [0.4, 1.15, 1] }}
-              transition={{ delay: 0.62, duration: 0.22 }}
-              className="absolute -bottom-2 z-30 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#550000] to-[#7A1111] border border-amber-300/70 px-3 py-1 text-[11px] font-semibold text-amber-100 shadow-lg"
+              initial={{ opacity: 0, scale: 0.7, y: 6 }}
+              animate={{
+                opacity: phase === "enter" ? 0 : phase === "settle" ? 1 : 0,
+                scale: phase === "settle" ? 1 : 0.85,
+                y: phase === "settle" ? 0 : 6,
+              }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              className="absolute -bottom-3 z-30 inline-flex items-center gap-1.5 rounded-full bg-[#1C0406] border border-amber-300/75 px-3.5 py-1 text-[11px] md:text-xs font-semibold text-amber-100 shadow-lg whitespace-nowrap"
             >
-              <Check className="w-3 h-3 text-emerald-400" strokeWidth={3} />
+              <Check className="w-3.5 h-3.5 text-emerald-400" strokeWidth={3} />
               <span>Added to Bag</span>
             </motion.div>
           </div>
