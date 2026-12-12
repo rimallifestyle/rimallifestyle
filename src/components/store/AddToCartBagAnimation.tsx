@@ -39,18 +39,18 @@ export function AddToCartBagAnimation() {
       });
     }
 
-    // Smooth, unhurried timeline (~2.5s total)
+    // Smooth, unhurried timeline (~2.35s total)
     const settleTimer = setTimeout(() => {
       setPhase("settle");
-    }, 1050);
+    }, 1020);
 
     const flyTimer = setTimeout(() => {
       setPhase("fly");
-    }, 1580);
+    }, 1480);
 
     const pulseTimer = setTimeout(() => {
       triggerCartPulse();
-    }, 2350);
+    }, 2160);
 
     const finishTimer = setTimeout(() => {
       const shouldOpen = bagAnimation.openCartAfter !== false;
@@ -58,7 +58,7 @@ export function AddToCartBagAnimation() {
       if (shouldOpen) {
         setIsCartOpen(true);
       }
-    }, 2520);
+    }, 2340);
 
     return () => {
       clearTimeout(settleTimer);
@@ -99,24 +99,24 @@ export function AddToCartBagAnimation() {
           className="absolute w-52 h-14 md:w-72 md:h-16 translate-y-24 md:translate-y-36 rounded-full bg-black/70 blur-xl"
         />
 
-        {/* Entire 3D Bag Assembly — GPU transforms only (x, y, scale, rotate, opacity) */}
+        {/* Entire 3D Bag Assembly — separate X & Y bezier curves create a pure silky parabolic arc */}
         <motion.div
           initial={{ opacity: 0, scale: 0.55, y: 28 }}
           animate={
             phase === "fly"
               ? {
-                  opacity: [1, 1, 0.1],
-                  x: [0, targetOffset.x * 0.48, targetOffset.x],
-                  y: [0, targetOffset.y * 0.3 - 36, targetOffset.y],
-                  scale: [1, 0.66, 0.14],
-                  rotate: [0, -7, 10],
+                  x: targetOffset.x,
+                  y: targetOffset.y,
+                  scale: 0.14,
+                  rotate: -6,
+                  opacity: 0,
                 }
               : phase === "settle"
               ? {
                   opacity: 1,
                   x: 0,
-                  y: [0, 7, 0],
-                  scale: [1, 0.96, 1.02, 1],
+                  y: -10,
+                  scale: 1.03,
                   rotate: 0,
                 }
               : {
@@ -129,9 +129,16 @@ export function AddToCartBagAnimation() {
           }
           transition={
             phase === "fly"
-              ? { duration: 0.82, ease: [0.25, 1, 0.35, 1] }
+              ? {
+                  // Different ease curves for X vs Y trace a single continuous arc with zero midpoint kink
+                  x: { duration: 0.72, ease: [0.42, 0, 0.2, 1] },
+                  y: { duration: 0.72, ease: [0.16, 1, 0.3, 1] },
+                  scale: { duration: 0.72, ease: [0.4, 0, 0.2, 1] },
+                  rotate: { duration: 0.72, ease: "easeOut" },
+                  opacity: { duration: 0.24, delay: 0.48, ease: "easeIn" },
+                }
               : phase === "settle"
-              ? { duration: 0.46, ease: "easeOut" }
+              ? { duration: 0.38, ease: [0.22, 1, 0.36, 1] }
               : { type: "spring", stiffness: 260, damping: 24 }
           }
           style={{ willChange: "transform, opacity" }}

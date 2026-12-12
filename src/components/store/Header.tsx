@@ -424,10 +424,18 @@ export function Header() {
             onClick={() => setIsCartOpen(true)}
             aria-label="Cart"
             initial={cartPulseKey > 0 ? { scale: 1 } : false}
-            animate={cartPulseKey > 0 ? { scale: [1, 1.35, 0.92, 1.08, 1] } : undefined}
+            animate={cartPulseKey > 0 ? { scale: [1, 1.32, 0.94, 1.06, 1] } : undefined}
             transition={{ duration: 0.42, ease: "easeOut" }}
             className="group relative p-2 text-foreground/90 transition hover:text-gold"
           >
+            {cartPulseKey > 0 && (
+              <motion.span
+                initial={{ scale: 0.6, opacity: 0.85 }}
+                animate={{ scale: 2.1, opacity: 0 }}
+                transition={{ duration: 0.55, ease: "easeOut" }}
+                className="pointer-events-none absolute inset-0 rounded-full border-2 border-gold/80"
+              />
+            )}
             <ShoppingCart strokeWidth={2} className="h-5 w-5" />
             {cartCount > 0 && (
               <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-gold text-[10px] font-bold text-background shadow-[0_0_10px_rgba(212,175,55,0.5)]">
